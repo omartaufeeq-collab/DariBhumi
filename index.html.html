@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="app-version" content="7.0" />
+  <title>DARI BHUMI — Coffee & Eatery</title>
+  <!-- Google Fonts: Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- jsPDF for Order Receipt PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bhumi: {
+              primary: 'var(--color-primary)',
+              secondary: 'var(--color-secondary)',
+              text: 'var(--color-text)',
+              accent: 'var(--color-accent)',
+              bg: 'var(--color-bg)',
+              surface: '#ffffff',
+              muted: 'color-mix(in srgb, var(--color-secondary) 85%, #121212 6%)',
+              border: 'color-mix(in srgb, var(--color-text) 12%, transparent)',
+            }
+          },
+          fontFamily: {
+            montserrat: ['Montserrat', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 10px 30px -10px rgba(234, 82, 36, 0.14)',
+            card: '0 12px 35px -12px rgba(18, 18, 18, 0.08)',
+            floating: '0 20px 50px -15px rgba(18, 18, 18, 0.18)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --color-primary: #ea5224;
+      --color-secondary: #fff4ef;
+      --color-text: #121212;
+      --color-accent: #f26922;
+      --color-bg: #fff4ef;
+      --logo-max-height: 44px;
+    }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Reveal animations */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-delay-1 { transition-delay: 0.08s; }
+    .reveal-delay-2 { transition-delay: 0.16s; }
+    .reveal-delay-3 { transition-delay: 0.24s; }
+
+    .img-reveal-wrap {
+      overflow: hidden;
+      position: relative;
+    }
+    .img-reveal-wrap img {
+      transform: scale(1.05);
+      transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .img-reveal-wrap.is-visible img {
+      transform: scale(1);
+    }
+
+    @keyframes heroFadeUp {
+      0% { opacity: 0; transform: translateY(24px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .hero-anim-1 { animation: heroFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; opacity: 0; }
+    .hero-anim-2 { animation: heroFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards; opacity: 0; }
+    .hero-anim-3 { animation: heroFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards; opacity: 0; }
+    .hero-anim-4 { animation: heroFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.36s forwards; opacity: 0; }
+
+    /* Hero Background Slideshow (Crossfade + Ken Burns) */
+    .hero-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0;
+      transform: scale(1);
+      transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1), transform 7s ease-out;
+      will-change: opacity, transform;
+    }
+    .hero-slide.is-active {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+
+    .nav-link { position: relative; }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -4px;
+      width: 0;
+      height: 2px;
+      background-color: var(--color-primary);
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-link:hover::after, .nav-link.active::after { width: 100%; }
+
+    .custom-logo-img {
+      max-height: var(--logo-max-height);
+      width: auto;
+      object-fit: contain;
+    }
+
+    .drawer-backdrop {
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    /* Frosted Glass / Kaca Buram Navbar */
+    #navbar-inner.navbar-glass {
+      background: rgba(255, 244, 239, 0.52);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 10px 30px -12px rgba(18, 18, 18, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    /* Frosted Glass / Kaca Buram Hero Slide Controls */
+    #hero-slide-controls,
+    #products-slide-controls {
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 8px 24px -10px rgba(18, 18, 18, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    /* Frosted Glass / Kaca Buram Contact Cards */
+    #contact-cards > a {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 8px 24px -10px rgba(18, 18, 18, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+    #contact-cards > a:hover {
+      background: rgba(255, 255, 255, 0.52);
+      border-color: rgba(234, 82, 36, 0.45);
+      transform: scale(1.10);
+      position: relative;
+      z-index: 30;
+    }
+    .toast-enter {
+      animation: toastIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Dynamic Hover Scale (+18%) for interactive objects & cards */
+    a,
+    button,
+    article,
+    .brand-logo-slot,
+    #contact-cards > a {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+      will-change: transform;
+    }
+    a:hover,
+    button:hover,
+    article:hover,
+    .brand-logo-slot:hover {
+      transform: scale(1.18);
+      position: relative;
+      z-index: 30;
+    }
+    /* Contact cards: 10% hover zoom */
+    #contact-cards > a:hover {
+      transform: scale(1.10);
+      position: relative;
+      z-index: 30;
+    }
+    /* Prevent double scaling for buttons/links inside hovering cards */
+    article:hover a:hover,
+    article:hover button:hover {
+      transform: scale(1.06);
+    }
+    /* Disable hover scale on hero badge & location card wrapper (only Maps button zooms) */
+    #hero-badge,
+    #hero-badge:hover,
+    #locations-grid article,
+    #locations-grid article:hover {
+      transform: none;
+    }
+    #locations-grid article a:hover {
+      transform: scale(1.18);
+      position: relative;
+      z-index: 30;
+    }
+
+    /* Product cards: subtle hover zoom + blur other menu items */
+    #products-container article {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease, opacity 0.35s ease;
+    }
+    #products-container:has(article:hover) article:not(:hover) {
+      filter: blur(3px);
+      opacity: 0.65;
+    }
+    #products-container article:hover {
+      transform: scale(1.05);
+      filter: none;
+      opacity: 1;
+      z-index: 30;
+    }
+    #products-container article:hover button:hover {
+      transform: scale(1.06);
+    }
+
+    /* Interactive Coloring Book (Ruang Warna Bhumi) */
+    .colorable-svg [data-colorable] {
+      cursor: pointer;
+      transition: fill 0.18s ease, opacity 0.15s ease;
+    }
+    .colorable-svg [data-colorable]:hover {
+      opacity: 0.86;
+    }
+    .palette-swatch {
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .palette-swatch:hover {
+      transform: scale(1.14) !important;
+    }
+    .palette-swatch.is-active {
+      transform: scale(1.16) !important;
+      box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px #ea5224;
+    }
+
+    /* Best Seller emblem: continuous subtle zoom + glossy shimmer effect */
+    @keyframes bestSellerPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 4px 14px -2px rgba(234, 82, 36, 0.35), 0 0 0 0 rgba(255, 200, 120, 0.45);
+      }
+      50% {
+        transform: scale(1.1);
+        box-shadow: 0 6px 20px -2px rgba(234, 82, 36, 0.55), 0 0 12px 2px rgba(255, 215, 130, 0.65);
+      }
+    }
+    @keyframes bestSellerShimmer {
+      0% {
+        transform: translateX(-140%) skewX(-22deg);
+      }
+      55%, 100% {
+        transform: translateX(240%) skewX(-22deg);
+      }
+    }
+    .badge-best-seller {
+      position: absolute;
+      overflow: hidden;
+      background: linear-gradient(135deg, #ea5224 0%, #f59e0b 55%, #ea5224 100%);
+      color: #ffffff !important;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      animation: bestSellerPulse 2.2s ease-in-out infinite;
+      will-change: transform, box-shadow;
+    }
+    .badge-best-seller::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 55%;
+      height: 100%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.78) 50%, rgba(255, 255, 255, 0) 100%);
+      animation: bestSellerShimmer 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-bhumi-bg text-bhumi-text selection:bg-bhumi-primary selection:text-white">
+
+  <!-- ==================== SECTION 01: NAVIGATION ==================== -->
+  <header id="navbar" class="fixed top-0 left-0 right-0 z-40 transition-all duration-500 py-4 md:py-5">
+    <div class="max-w-7xl mx-auto px-5 md:px-10">
+      <div id="navbar-inner" class="flex items-center justify-between rounded-2xl px-4 md:px-6 py-2.5 transition-all duration-500">
+        <!-- Brand Logo (Left) -->
+        <a href="#hero" class="flex items-center gap-3 focus:outline-none shrink-0" aria-label="Beranda">
+          <div class="brand-logo-slot flex items-center">
+            <div class="fallback-logo flex items-center gap-2.5">
+              <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-bhumi-primary text-white flex items-center justify-center shadow-soft shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+                  <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                  <path d="M12 6v6"/>
+                  <path d="M9 9l3-3 3 3"/>
+                </svg>
+              </div>
+              <div class="leading-none">
+                <span class="brand-name-text block text-sm md:text-base font-extrabold tracking-[0.14em] text-bhumi-text">DARI BHUMI</span>
+                <span class="brand-tagline-text block text-[9px] md:text-[10px] font-semibold tracking-[0.22em] text-bhumi-primary uppercase mt-0.5">Coffee & Eatery</span>
+              </div>
+            </div>
+            <img class="custom-logo-img hidden" alt="Brand Logo" referrerpolicy="no-referrer" />
+          </div>
+        </a>
+
+        <!-- Desktop Nav Links -->
+        <nav class="hidden lg:flex items-center gap-7 text-[12px] font-bold tracking-[0.08em] uppercase text-bhumi-text/80">
+          <a href="#about" class="nav-link hover:text-bhumi-primary transition-colors">About</a>
+          <a href="#products" class="nav-link hover:text-bhumi-primary transition-colors">Our Products</a>
+          <a href="#story" class="nav-link hover:text-bhumi-primary transition-colors">Our Story</a>
+          <a href="#locations" class="nav-link hover:text-bhumi-primary transition-colors">Locations</a>
+          <a href="#contact" class="nav-link hover:text-bhumi-primary transition-colors">Contact</a>
+        </nav>
+
+        <!-- Right Actions -->
+        <div class="flex items-center gap-2 md:gap-3">
+          <!-- Cart Button -->
+          <button onclick="openCartDrawer()" class="relative p-2.5 rounded-xl border border-bhumi-border bg-white/85 hover:bg-white hover:border-bhumi-primary/50 text-bhumi-text transition-all" aria-label="Buka Keranjang">
+            <i data-lucide="shopping-bag" class="w-4 h-4 md:w-5 md:h-5"></i>
+            <span id="nav-cart-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-bhumi-primary text-white text-[10px] font-bold flex items-center justify-center shadow-sm">0</span>
+          </button>
+
+          <!-- Order Now CTA -->
+          <a href="#products" onclick="return handleOrderNow(event)" class="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-bhumi-primary text-white text-xs font-bold tracking-[0.06em] uppercase hover:bg-bhumi-accent shadow-soft transition-all">
+            <span>Order Now</span>
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+          </a>
+
+          <!-- Mobile Menu Button -->
+          <button onclick="toggleMobileMenu()" class="lg:hidden p-2.5 rounded-xl border border-bhumi-border bg-white/85 text-bhumi-text hover:text-bhumi-primary transition-colors" aria-label="Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-menu" class="fixed inset-0 z-50 pointer-events-none opacity-0 transition-opacity duration-300 lg:hidden">
+    <div onclick="toggleMobileMenu()" class="absolute inset-0 bg-bhumi-text/45 drawer-backdrop"></div>
+    <div id="mobile-menu-panel" class="absolute top-0 right-0 bottom-0 w-72 max-w-[82vw] bg-bhumi-bg shadow-floating p-6 flex flex-col justify-between transform translate-x-full transition-transform duration-300">
+      <div>
+        <div class="flex items-center justify-between pb-5 border-b border-bhumi-border">
+          <span class="brand-name-text text-sm font-extrabold tracking-[0.14em]">DARI BHUMI</span>
+          <button onclick="toggleMobileMenu()" class="p-2 rounded-lg hover:bg-bhumi-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <nav class="flex flex-col gap-1.5 mt-5">
+          <a href="#about" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-xl text-xs font-bold tracking-wider uppercase hover:bg-bhumi-muted hover:text-bhumi-primary">About</a>
+          <a href="#products" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-xl text-xs font-bold tracking-wider uppercase hover:bg-bhumi-muted hover:text-bhumi-primary">Our Products</a>
+          <a href="#story" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-xl text-xs font-bold tracking-wider uppercase hover:bg-bhumi-muted hover:text-bhumi-primary">Our Story</a>
+          <a href="#locations" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-xl text-xs font-bold tracking-wider uppercase hover:bg-bhumi-muted hover:text-bhumi-primary">Locations</a>
+          <a href="#contact" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-xl text-xs font-bold tracking-wider uppercase hover:bg-bhumi-muted hover:text-bhumi-primary">Contact</a>
+        </nav>
+      </div>
+      <div class="space-y-2.5 pt-5 border-t border-bhumi-border">
+        <a href="#products" onclick="toggleMobileMenu(); return handleOrderNow(event)" class="w-full py-3.5 rounded-xl bg-bhumi-primary text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2">
+          <span>Order Now</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SECTION 02: HERO ==================== -->
+  <section id="hero" class="relative min-h-[92vh] md:min-h-screen flex items-center pt-24 pb-16 overflow-hidden">
+    <div id="hero-parallax-bg" class="absolute inset-0 -z-10 scale-110 will-change-transform">
+      <div id="hero-slides-container" class="relative w-full h-full"></div>
+      <div class="absolute inset-0 bg-gradient-to-r from-[#fff4ef]/95 via-[#fff4ef]/82 to-[#fff4ef]/30 pointer-events-none"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#fff4ef] via-transparent to-[#fff4ef]/35 pointer-events-none"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-5 md:px-10 w-full">
+      <div class="max-w-2xl">
+        <div class="hero-anim-1 inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/90 border border-bhumi-border shadow-sm mb-6">
+          <span class="w-2 h-2 rounded-full bg-bhumi-primary animate-pulse"></span>
+          <span id="hero-badge" data-editable="hero.badge" class="text-[11px] font-bold tracking-[0.18em] uppercase text-bhumi-primary"></span>
+        </div>
+
+        <h1 id="hero-headline" data-editable="hero.headline" class="hero-anim-2 text-4xl sm:text-5xl md:text-6xl lg:text-[62px] font-extrabold text-bhumi-text leading-[1.08] tracking-[-0.02em] mb-6"></h1>
+
+        <p id="hero-subheadline" data-editable="hero.subheadline" class="hero-anim-3 text-base md:text-lg text-bhumi-text/75 leading-relaxed max-w-xl mb-10"></p>
+
+        <div class="hero-anim-4 flex flex-wrap items-center gap-4">
+          <a href="#products" onclick="return handleOrderNow(event)" class="inline-flex items-center gap-2.5 px-7 py-4 rounded-2xl bg-bhumi-primary text-white text-sm font-bold tracking-[0.05em] uppercase hover:bg-bhumi-accent shadow-soft transition-all">
+            <i data-lucide="coffee" class="w-4 h-4"></i>
+            <span id="hero-cta-primary" data-editable="hero.ctaPrimary"></span>
+          </a>
+          <a href="#story" class="inline-flex items-center gap-2.5 px-7 py-4 rounded-2xl bg-white/90 border border-bhumi-border text-bhumi-text text-sm font-bold hover:border-bhumi-primary hover:text-bhumi-primary transition-all">
+            <span id="hero-cta-secondary" data-editable="hero.ctaSecondary"></span>
+            <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero Slide Indicators & Controls -->
+    <div id="hero-slide-controls" class="absolute bottom-6 right-5 md:bottom-8 md:right-10 z-10 flex items-center gap-3 px-3.5 py-2 rounded-full">
+      <button onclick="changeHeroSlide(-1)" class="w-6 h-6 rounded-full flex items-center justify-center text-bhumi-text/75 hover:text-bhumi-primary hover:bg-white/40 transition" aria-label="Slide sebelumnya">
+        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+      </button>
+      <div id="hero-slide-dots" class="flex items-center gap-1.5"></div>
+      <button onclick="changeHeroSlide(1)" class="w-6 h-6 rounded-full flex items-center justify-center text-bhumi-text/75 hover:text-bhumi-primary hover:bg-white/40 transition" aria-label="Slide berikutnya">
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 03: ABOUT ==================== -->
+  <section id="about" class="py-20 md:py-28 px-5 md:px-10 max-w-7xl mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+      <div class="lg:col-span-6 relative">
+        <div class="img-reveal-wrap reveal rounded-3xl shadow-card aspect-[4/5] sm:aspect-[4/3] lg:aspect-[4/5] bg-bhumi-muted">
+          <img id="about-img" src="" referrerpolicy="no-referrer" onerror="this.src='https://placehold.co/800x1000/f7e6dd/ea5224?text=About+Dari+Bhumi'" alt="About Dari Bhumi" class="w-full h-full object-cover" />
+        </div>
+      </div>
+
+      <div class="lg:col-span-6">
+        <div class="reveal">
+          <span class="text-xs font-bold tracking-[0.2em] uppercase text-bhumi-primary block mb-3">01 · About Us</span>
+          <h2 id="about-title" data-editable="about.title" class="text-3xl md:text-4xl lg:text-[42px] font-extrabold text-bhumi-text leading-[1.15] tracking-[-0.02em] mb-6"></h2>
+          <p id="about-p1" data-editable="about.p1" class="text-bhumi-text/75 text-base leading-relaxed mb-5"></p>
+          <p id="about-p2" data-editable="about.p2" class="text-bhumi-text/75 text-base leading-relaxed mb-5"></p>
+          <p id="about-p3" data-editable="about.p3" class="text-bhumi-text/75 text-base leading-relaxed mb-8"></p>
+        </div>
+
+        <!-- Key Stats -->
+        <div id="about-stats-grid" class="mt-8 pt-8 border-t border-bhumi-border grid grid-cols-3 gap-6 reveal reveal-delay-1"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 04: OUR PRODUCTS ==================== -->
+  <section id="products" class="py-20 md:py-28 bg-white border-y border-bhumi-border">
+    <div class="max-w-7xl mx-auto px-5 md:px-10">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 reveal">
+        <div class="max-w-xl">
+          <span class="text-xs font-bold tracking-[0.2em] uppercase text-bhumi-primary block mb-3">02 · Our Products</span>
+          <h2 class="text-3xl md:text-4xl font-extrabold text-bhumi-text leading-tight tracking-[-0.02em]">Menu Dari Bhumi</h2>
+          <p class="text-bhumi-text/70 text-sm md:text-base mt-2">Pilih rasa favoritmu, nikmati jedamu dengan caramu.</p>
+        </div>
+        <div class="flex items-center gap-3 self-start md:self-auto">
+          <div class="inline-flex rounded-xl bg-bhumi-bg p-1 border border-bhumi-border">
+            <button id="btn-view-slider" onclick="setProductView('slider')" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-bhumi-primary text-white shadow-sm flex items-center gap-1.5">
+              <i data-lucide="gallery-horizontal" class="w-3.5 h-3.5"></i> Slider
+            </button>
+            <button id="btn-view-grid" onclick="setProductView('grid')" class="px-3.5 py-2 rounded-lg text-xs font-bold text-bhumi-text/70 hover:text-bhumi-text flex items-center gap-1.5">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Grid
+            </button>
+          </div>
+          <div id="slider-arrows" class="flex items-center gap-2">
+            <button onclick="scrollProductsSlider(-1)" class="w-10 h-10 rounded-xl border border-bhumi-border bg-white hover:bg-bhumi-primary hover:text-white transition-all flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <button onclick="scrollProductsSlider(1)" class="w-10 h-10 rounded-xl border border-bhumi-border bg-white hover:bg-bhumi-primary hover:text-white transition-all flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Filter Tabs -->
+      <div class="flex items-center gap-3.5 overflow-x-auto md:overflow-visible no-scrollbar py-4 px-4 -mx-4 mb-4" id="category-tabs"></div>
+
+      <!-- Products Container -->
+      <div id="products-container" class="flex gap-6 overflow-x-auto snap-x snap-mandatory no-scrollbar py-4 px-2 -mx-2"></div>
+
+      <!-- Products Slide Navigation Controls -->
+      <div id="products-slide-nav-wrap" class="mt-4 flex items-center justify-center">
+        <div id="products-slide-controls" class="inline-flex items-center gap-3 px-4 py-2 rounded-full">
+          <button onclick="scrollProductsSlider(-1)" class="w-7 h-7 rounded-full flex items-center justify-center text-bhumi-text/75 hover:text-bhumi-primary hover:bg-white/50 transition" aria-label="Menu sebelumnya">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <div id="products-slide-dots" class="flex items-center gap-1.5"></div>
+          <button onclick="scrollProductsSlider(1)" class="w-7 h-7 rounded-full flex items-center justify-center text-bhumi-text/75 hover:text-bhumi-primary hover:bg-white/50 transition" aria-label="Menu berikutnya">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 05: OUR STORY & BRAND ACTIVITIES ==================== -->
+  <section id="story" class="py-20 md:py-28 px-5 md:px-10 max-w-7xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12 reveal">
+      <div>
+        <span class="text-xs font-bold tracking-[0.2em] uppercase text-bhumi-primary block mb-3">03 · Our Story & Brand Activities</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold text-bhumi-text tracking-[-0.02em]">Cerita Saat Jeda</h2>
+      </div>
+    </div>
+
+    <div id="stories-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"></div>
+  </section>
+
+  <!-- ==================== SECTION 06: LOCATIONS ==================== -->
+  <section id="locations" class="py-20 md:py-28 bg-white border-y border-bhumi-border">
+    <div class="max-w-7xl mx-auto px-5 md:px-10">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12 reveal">
+        <div>
+          <span class="text-xs font-bold tracking-[0.2em] uppercase text-bhumi-primary block mb-3">04 · Locations</span>
+          <h2 class="text-3xl md:text-4xl font-extrabold text-bhumi-text tracking-[-0.02em]">Temukan Outlet Kami</h2>
+        </div>
+      </div>
+
+      <div id="locations-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-8"></div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 07: CONTACT & GOOGLE DRIVE HUB ==================== -->
+  <section id="contact" class="relative py-20 md:py-28 overflow-hidden">
+    <!-- Background Image & Soft Overlay -->
+    <div class="absolute inset-0 -z-10 pointer-events-none">
+      <img
+        src="https://drive.google.com/thumbnail?id=1L5g_qmdriQUJzyDP0chta4frfBLmsaNL&sz=w1920"
+        referrerpolicy="no-referrer"
+        onerror="this.src='https://placehold.co/1920x1080/fff4ef/121212?text=DARI+BHUMI'"
+        alt="Background Hubungi Kami Dari Bhumi"
+        class="w-full h-full object-cover object-center"
+      />
+      <div class="absolute inset-0 bg-gradient-to-r from-[#fff4ef]/95 via-[#fff4ef]/86 to-[#fff4ef]/70 pointer-events-none"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#fff4ef] via-transparent to-[#fff4ef]/50 pointer-events-none"></div>
+    </div>
+
+    <div class="relative max-w-7xl mx-auto px-5 md:px-10">
+      <div class="max-w-2xl mx-auto space-y-6 reveal">
+        <div class="text-center">
+          <span class="text-xs font-bold tracking-[0.2em] uppercase text-bhumi-primary block mb-3">05 · Contact</span>
+          <h2 class="text-3xl md:text-4xl font-extrabold text-bhumi-text tracking-[-0.02em] mb-4">Hubungi Kami</h2>
+          <p class="text-bhumi-text/75 text-sm md:text-base leading-relaxed">Butuh teman untuk jeda hari ini? Hubungi kami, yuk!</p>
+        </div>
+
+        <div id="contact-cards" class="space-y-3"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== DEDICATED STORY SUB-PAGE VIEW ==================== -->
+  <section id="story-detail-page" class="hidden min-h-screen bg-bhumi-bg pt-28 pb-24 px-5 md:px-10">
+    <div id="story-detail-content" class="max-w-4xl mx-auto"></div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-bhumi-text text-bhumi-secondary pt-14 pb-8">
+    <div class="max-w-7xl mx-auto px-5 md:px-10">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-white/10">
+        <div class="brand-logo-slot flex items-center gap-3">
+          <div class="fallback-logo flex items-center gap-2.5">
+            <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-bhumi-primary text-white flex items-center justify-center shadow-soft shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                <path d="M12 6v6"/>
+                <path d="M9 9l3-3 3 3"/>
+              </svg>
+            </div>
+            <div class="leading-none">
+              <span class="brand-name-text block text-base font-extrabold tracking-[0.14em] text-white">DARI BHUMI</span>
+              <span class="brand-tagline-text block text-[10px] font-semibold tracking-[0.22em] text-bhumi-primary uppercase mt-0.5">Coffee & Eatery</span>
+            </div>
+          </div>
+          <img class="custom-logo-img hidden bg-white/95 rounded-lg p-1" alt="Brand Logo" referrerpolicy="no-referrer" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-5 text-xs font-semibold text-white/75">
+          <a href="#about" class="hover:text-white">About</a>
+          <a href="#products" class="hover:text-white">Our Products</a>
+          <a href="#story" class="hover:text-white">Our Story</a>
+          <a href="#locations" class="hover:text-white">Locations</a>
+        </div>
+      </div>
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
+        <p id="footer-copyright"></p>
+        <p>Versi 7.0</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== SLIDE-OVER CART DRAWER ==================== -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div onclick="closeCartDrawer()" class="absolute inset-0 bg-bhumi-text/45 drawer-backdrop"></div>
+    <div id="cart-drawer-panel" class="absolute top-0 right-0 bottom-0 w-full max-w-md bg-bhumi-bg shadow-floating flex flex-col transform translate-x-full transition-transform duration-300">
+      <div class="p-6 bg-white border-b border-bhumi-border flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-bhumi-text">Keranjang Pesanan</h3>
+          <p class="text-xs text-bhumi-text/60">Lengkapi detail untuk WhatsApp & Export CSV.</p>
+        </div>
+        <button type="button" onclick="closeCartDrawer()" class="p-2 rounded-xl hover:bg-bhumi-muted text-bhumi-text" aria-label="Tutup Keranjang">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+
+      <div id="checkout-form-wrap" class="hidden p-5 bg-white border-t border-bhumi-border space-y-3 overflow-y-auto max-h-[52vh]">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="setOrderType('Self Pickup')" data-type="Self Pickup" class="order-type-btn py-2.5 rounded-xl text-xs font-bold border border-bhumi-primary bg-bhumi-primary text-white">Self Pickup</button>
+          <button type="button" onclick="setOrderType('Delivery')" data-type="Delivery" class="order-type-btn py-2.5 rounded-xl text-xs font-bold border border-bhumi-border bg-bhumi-bg text-bhumi-text/75">Delivery</button>
+        </div>
+        <input id="cust-name" type="text" placeholder="Nama Lengkap *" class="w-full px-3.5 py-2.5 rounded-xl border border-bhumi-border bg-bhumi-bg text-xs focus:outline-none focus:border-bhumi-primary" />
+        <input id="cust-wa" type="tel" placeholder="Nomor WhatsApp *" class="w-full px-3.5 py-2.5 rounded-xl border border-bhumi-border bg-bhumi-bg text-xs focus:outline-none focus:border-bhumi-primary" />
+        <input id="cust-location" type="text" placeholder="Alamat Rumah / Patokan (opsional)" class="w-full px-3.5 py-2.5 rounded-xl border border-bhumi-border bg-bhumi-bg text-xs focus:outline-none focus:border-bhumi-primary" />
+        <input id="cust-share-loc" type="text" placeholder="Share Link Lokasi Google Maps (opsional)" class="w-full px-3.5 py-2.5 rounded-xl border border-bhumi-border bg-bhumi-bg text-xs focus:outline-none focus:border-bhumi-primary" />
+        <textarea id="cust-note" rows="2" placeholder="Catatan tambahan (opsional)" class="w-full px-3.5 py-2.5 rounded-xl border border-bhumi-border bg-bhumi-bg text-xs focus:outline-none focus:border-bhumi-primary resize-none"></textarea>
+        <div class="flex items-center justify-between pt-2 border-t border-bhumi-border">
+          <span class="text-xs font-bold text-bhumi-text/70 uppercase tracking-wider">Subtotal</span>
+          <span id="cart-subtotal" class="text-base font-extrabold text-bhumi-primary">Rp 0</span>
+        </div>
+        <button type="button" onclick="processCheckout()" class="w-full py-3.5 rounded-xl bg-bhumi-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-bhumi-accent shadow-soft flex items-center justify-center gap-2">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Kirim Pesanan via WhatsApp</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RECEIPT MODAL ==================== -->
+  <div id="receipt-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeReceiptModal()" class="absolute inset-0 bg-bhumi-text/55 drawer-backdrop"></div>
+    <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-floating space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-bhumi-primary">Pesanan Berhasil</p>
+          <h3 class="text-lg font-extrabold text-bhumi-text">ID: <span id="receipt-id">-</span></h3>
+        </div>
+        <button type="button" onclick="closeReceiptModal()" class="p-2 rounded-xl hover:bg-bhumi-muted">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <pre id="receipt-text" class="bg-bhumi-bg border border-bhumi-border rounded-2xl p-4 text-[11px] font-mono whitespace-pre-wrap max-h-60 overflow-y-auto text-bhumi-text/85"></pre>
+      <button type="button" onclick="copyReceiptCSV()" class="w-full py-2.5 rounded-xl border border-bhumi-border bg-bhumi-bg text-xs font-bold text-bhumi-text hover:border-bhumi-primary">Salin CSV</button>
+      <a id="receipt-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3 rounded-xl bg-bhumi-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-bhumi-accent flex items-center justify-center gap-2">
+        <i data-lucide="message-circle" class="w-4 h-4"></i>
+        <span>Buka WhatsApp</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCT DETAIL & ADD-ON MODAL ==================== -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeProductModal()" class="absolute inset-0 bg-bhumi-text/55 drawer-backdrop"></div>
+    <div class="relative bg-white rounded-3xl max-w-3xl w-full shadow-floating overflow-hidden max-h-[92vh] flex flex-col md:flex-row">
+      <button type="button" onclick="closeProductModal()" class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-white/90 border border-bhumi-border flex items-center justify-center text-bhumi-text hover:text-bhumi-primary shadow-sm" aria-label="Tutup">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Left: Larger Product Photo -->
+      <div class="relative md:w-1/2 aspect-[4/3] md:aspect-auto bg-bhumi-muted overflow-hidden shrink-0">
+        <img id="pm-img" src="" referrerpolicy="no-referrer" alt="Detail Menu" class="w-full h-full object-cover" />
+        <span id="pm-badge" class="hidden absolute top-4 left-4 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider"></span>
+      </div>
+
+      <!-- Right: Details & Add-ons -->
+      <div class="md:w-1/2 p-6 md:p-7 flex flex-col justify-between overflow-y-auto gap-5">
+        <div class="space-y-4">
+          <div>
+            <span id="pm-category" class="text-[10px] font-bold uppercase tracking-[0.15em] text-bhumi-primary"></span>
+            <h3 id="pm-name" class="text-xl md:text-2xl font-extrabold text-bhumi-text mt-1 leading-tight"></h3>
+            <p id="pm-price" class="text-lg font-extrabold text-bhumi-primary mt-1.5"></p>
+            <p id="pm-desc" class="text-xs md:text-sm text-bhumi-text/70 leading-relaxed mt-2.5"></p>
+          </div>
+
+          <!-- Add-on Options (shown for PERKOPIAN & NON KOPIAN) -->
+          <div id="pm-addons-wrap" class="hidden space-y-4 pt-4 border-t border-bhumi-border">
+            <!-- Es -->
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-bhumi-text/70 mb-2">Pilihan Es</p>
+              <div class="grid grid-cols-3 gap-2" id="pm-ice-group">
+                <button type="button" onclick="selectAddonOption('ice', 'Normal')" data-val="Normal" class="pm-opt-ice py-2 rounded-xl text-xs font-bold border border-bhumi-primary bg-bhumi-primary text-white">Normal</button>
+                <button type="button" onclick="selectAddonOption('ice', 'Less')" data-val="Less" class="pm-opt-ice py-2 rounded-xl text-xs font-bold border border-bhumi-border bg-bhumi-bg text-bhumi-text/75 hover:border-bhumi-primary">Less</button>
+                <button type="button" onclick="selectAddonOption('ice', 'No')" data-val="No" class="pm-opt-ice py-2 rounded-xl text-xs font-bold border border-bhumi-border bg-bhumi-bg text-bhumi-text/75 hover:border-bhumi-primary">No</button>
+              </div>
+            </div>
+
+            <!-- Gula -->
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-bhumi-text/70 mb-2">Pilihan Gula</p>
+              <div class="grid grid-cols-3 gap-2" id="pm-sugar-group">
+                <button type="button" onclick="selectAddonOption('sugar', 'Normal')" data-val="Normal" class="pm-opt-sugar py-2 rounded-xl text-xs font-bold border border-bhumi-primary bg-bhumi-primary text-white">Normal</button>
+                <button type="button" onclick="selectAddonOption('sugar', 'Less')" data-val="Less" class="pm-opt-sugar py-2 rounded-xl text-xs font-bold border border-bhumi-border bg-bhumi-bg text-bhumi-text/75 hover:border-bhumi-primary">Less</button>
+                <button type="button" onclick="selectAddonOption('sugar', 'No')" data-val="No" class="pm-opt-sugar py-2 rounded-xl text-xs font-bold border border-bhumi-border bg-bhumi-bg text-bhumi-text/75 hover:border-bhumi-primary">No</button>
+              </div>
+            </div>
+
+            <!-- Espresso Extra Shot -->
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-bhumi-text/70 mb-2">Espresso</p>
+              <label class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-bhumi-border bg-bhumi-bg cursor-pointer hover:border-bhumi-primary transition">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-bhumi-text">Extra 1 Shot</span>
+                  <span class="text-[11px] font-extrabold text-bhumi-primary">+Rp 4.000</span>
+                </div>
+                <input id="pm-extra-shot" type="checkbox" onchange="updateModalPrice()" class="w-4 h-4 accent-[#ea5224] cursor-pointer" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Qty & Add to Cart -->
+        <div class="pt-4 border-t border-bhumi-border flex items-center gap-3">
+          <div class="inline-flex items-center gap-2 bg-bhumi-bg border border-bhumi-border rounded-xl p-1">
+            <button type="button" onclick="changePmQty(-1)" class="w-8 h-8 rounded-lg bg-white text-sm font-bold flex items-center justify-center hover:text-bhumi-primary">-</button>
+            <span id="pm-qty" class="w-6 text-center text-sm font-extrabold">1</span>
+            <button type="button" onclick="changePmQty(1)" class="w-8 h-8 rounded-lg bg-white text-sm font-bold flex items-center justify-center hover:text-bhumi-primary">+</button>
+          </div>
+          <button type="button" onclick="confirmAddFromModal()" class="flex-1 py-3 rounded-xl bg-bhumi-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-bhumi-accent shadow-soft flex items-center justify-center gap-2">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span>Tambah ke Keranjang</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== SCRIPT ==================== -->
+  <script>
+    const APP_VERSION = '7.0';
+    const STORAGE_KEY = 'dariBhumiSiteConfig_v7';
+    const LEGACY_STORAGE_KEYS = [
+      'dariBhumiSiteConfig_v6',
+      'dariBhumiSiteConfig_v5',
+      'dariBhumiSiteConfig_v4',
+      'dariBhumiSiteConfig_v3',
+      'dariBhumiSiteConfig_v2',
+      'dariBhumiSiteConfig_v1',
+      'dariBhumiSiteConfig'
+    ];
+    const DEFAULT_DRIVE_ROOT = 'https://drive.google.com/drive/folders/1MISYuesRvqgqLoQaCx4UC85uIYy-5y_N?usp=sharing';
+    const PRODUCTS_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSe4BUSLogU7vVuZQINtz244n88CWT11kAEy1O7ZDyYN8c7FHxR6rFje5GaD97lsg-U3NyPhuXNYs-W/pub?gid=0&single=true&output=csv';
+
+    // Default editable site configuration
+    const DEFAULT_CONFIG = {
+      brand: {
+        name: 'DARI BHUMI',
+        tagline: 'Coffee & Eatery',
+        logoSrc: 'https://drive.google.com/thumbnail?id=1VVaSKQsyo9mQklELId2OWZC3MBZjpu-M&sz=w1000',
+        logoMaxHeight: 48,
+        colors: {
+          primary: '#ea5224',
+          secondary: '#fff4ef',
+          text: '#121212',
+          accent: '#f26922',
+          bg: '#fff4ef'
+        }
+      },
+      hero: {
+        badge: 'DARI BHUMI - COFFEE & EATERY',
+        headline: 'Untuk Harimu Yang Gak Ada Jedanya',
+        subheadline: 'Karena setiap hari yang sibuk, tetap butuh sedikit waktu untuk menikmati hidup.',
+        ctaPrimary: 'Order Now',
+        ctaSecondary: 'Jelajahi Cerita Kami',
+        bgImage: 'https://drive.google.com/thumbnail?id=1L5g_qmdriQUJzyDP0chta4frfBLmsaNL&sz=w1920',
+        bgSlides: [
+          'https://drive.google.com/thumbnail?id=1L5g_qmdriQUJzyDP0chta4frfBLmsaNL&sz=w1920',
+          'https://drive.google.com/thumbnail?id=1ES_e5zHd1eYxVJ6HcKmfa3IVyvNskh8M&sz=w1920',
+          'https://drive.google.com/thumbnail?id=1Rof4I7KjFtDr5DiQ7haDIFXfLezcrrA3&sz=w1920'
+        ]
+      },
+      about: {
+        title: 'Berawal dari sebuah jeda kecil seorang Ibu',
+        p1: 'Pernah menjadi working mom dan fulltime mom membuat aku menyadari satu hal: di tengah banyaknya peran dan kesibukan, mencari waktu untuk diri sendiri ternyata tidak mudah.',
+        p2: 'Dari keresahan itu, Dari Bhumi lahir. Aku mengajak suami untuk berkolaborasi menghadirkan teman kecil untuk menemani hari-hari yang sibuk melalui secangkir minuman dan camilan favorit.',
+        p3: 'Karena kami percaya, setiap orang berhak menikmati jedanya sendiri. Meski hanya sebentar, sesederhana menikmati sesuatu yang disukai.',
+        image: 'https://drive.google.com/thumbnail?id=1ES_e5zHd1eYxVJ6HcKmfa3IVyvNskh8M&sz=w1200',
+        stats: [
+          { value: '100%', label: 'Hasil Bhumi' },
+          { value: '5.0/5', label: 'Rating Tamu', sublabel: '14 Review Google', url: 'https://maps.app.goo.gl/4mgzT3kbpzPR9Rpt6' },
+          { value: '12K+', label: 'Menemani Jeda' }
+        ]
+      },
+      products: [
+        { id: 'p1', name: 'Susu Tape Dari Bhumi', category: 'NON KOPIAN', badge: 'Signature', price: 28000, desc: 'Perpaduan susu creamy segar dengan manis alami tape fermentasi khas Nusantara.', img: 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=800&q=80' },
+        { id: 'p2', name: 'Kopi Susu Gula Aren', category: 'PERKOPIAN', badge: 'Best Seller', price: 25000, desc: 'Espresso house blend dengan susu segar dan gula aren organik murni.', img: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80' },
+        { id: 'p3', name: 'Es Kopi Bumi', category: 'PERKOPIAN', badge: 'Signature', price: 27000, desc: 'Racikan kopi signature beraroma rempah ringan dengan tekstur creamy.', img: 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=800&q=80' },
+        { id: 'p4', name: 'Matcha Latte Nusantara', category: 'NON KOPIAN', badge: 'New', price: 29000, desc: 'Matcha premium dengan susu segar lembut, manis seimbang.', img: 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=800&q=80' },
+        { id: 'p5', name: 'Artisan Croissant', category: 'PERUMBIAN', badge: 'Fresh', price: 26000, desc: 'Pastry renyah berlapis mentega Prancis, dipanggang hangat setiap pagi.', img: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80' },
+        { id: 'p6', name: 'Nasi Goreng Rempah', category: 'PERSINGKONGAN', badge: 'Best Seller', price: 38000, desc: 'Nasi goreng bumbu rempah rumahan dengan ayam suwir & telur mata sapi.', img: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80' }
+      ],
+      stories: [
+        {
+          id: 's1',
+          date: 'Jurnal',
+          category: 'Cerita',
+          title: 'Jeda Hari Ini',
+          desc: 'Cerita pendek tentang momen kecil yang sering terlupakan karena terlalu sibuk menjalani rutinitas.',
+          img: 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=800&q=80',
+          subpage: {
+            subtitle: 'Cerita pendek tentang momen kecil yang sering terlupakan karena terlalu sibuk menjalani rutinitas.',
+            location: 'Ruang Baca Dari Bhumi',
+            duration: 'Bacaan Ringan · 3 Menit',
+            contentBlocks: [
+              'Di tengah daftar tugas yang terasa tidak ada habisnya, sering kali kita lupa bahwa secangkir minuman hangat di pagi hari, hembusan angin sore, atau lima menit tanpa menatap layar adalah bentuk istirahat yang nyata.',
+              'Jeda Hari Ini hadir sebagai pengingat lembut untuk berhenti sejenak, menarik napas dalam-dalam, dan menghargai hal-hal sederhana yang sudah berhasil kamu lewati hari ini.'
+            ],
+            highlights: [
+              'Catatan singkat pengingat diri di tengah kesibukan',
+              'Refleksi hangat seputar keseimbangan hidup & rutinitas',
+              'Rekomendasi teman minum untuk menemani waktu tenangmu',
+              'Ruang berbagi cerita kecil dari pelanggan Dari Bhumi'
+            ],
+            gallery: [
+              'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=900&q=80',
+              'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
+              'https://images.unsplash.com/photo-1459755486867-b55449bb39ff?auto=format&fit=crop&w=900&q=80'
+            ]
+          }
+        },
+        {
+          id: 's2',
+          date: 'Interaktif',
+          category: 'Kreatif',
+          title: 'Ruang Warna Bhumi',
+          desc: 'Sejenak meredam riuh',
+          img: 'https://drive.google.com/thumbnail?id=1HQqTN8tJWKf_TFQ2wzenkCzGSPE1ag8B&sz=w1200',
+          isColoringPage: true,
+          subpage: {
+            subtitle: 'Sejenak meredam riuh — pilih warna favoritmu dan hidupkan line art di bawah ini.',
+            location: 'Studio Warna Interaktif',
+            duration: 'Bebas Waktu · Bisa Diunduh',
+            contentBlocks: [
+              'Mewarnai adalah salah satu cara paling sederhana untuk menenangkan pikiran dari hiruk-pikuk hari. Pilih salah satu kanvas line art di bawah, klik warna dari palet, lalu sentuh bidang gambar yang ingin kamu warnai.'
+            ],
+            highlights: [],
+            gallery: []
+          }
+        },
+        {
+          id: 's3',
+          date: 'Info Terbaru',
+          category: 'Kabar',
+          title: 'Kabar Dari Bhumi',
+          desc: 'Kabar kecil, kejutan manis, dan teman baru untuk setiap jedamu.',
+          img: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
+          subpage: {
+            subtitle: 'Kabar kecil, kejutan manis, dan teman baru untuk setiap jedamu.',
+            location: 'Outlet Dari Bhumi — Pasar Kemis',
+            duration: 'Update Berkala',
+            contentBlocks: [
+              'Dari peluncuran menu musiman, promo bundling hangat, hingga kolaborasi seru bersama komunitas sekitar—semua kabar terbaru dari dapur dan bar Dari Bhumi kami rangkum di sini.',
+              'Pantau terus halaman ini atau Instagram @daribhumi_ agar kamu tidak ketinggalan kejutan manis untuk menemani waktu jedamu berikutnya.'
+            ],
+            highlights: [
+              'Info peluncuran menu & varian musiman terbaru',
+              'Promo spesial bundling kopi dan camilan favorit',
+              'Jadwal kegiatan komunitas & temu santai akhir pekan',
+              'Pengumuman jam operasional & layanan pesan antar'
+            ],
+            gallery: [
+              'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
+              'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80',
+              'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=900&q=80'
+            ]
+          }
+        }
+      ],
+      locations: [
+        { id: 'l1', name: 'Dari Bhumi — Coffee & Eatery To Go', address: 'Jl. Raya Perum Bumi Asri No.66 Blok AB, Kutajaya, Pasar Kemis, Tangerang Regency, Banten 15560', hours: 'Senin – Minggu, 08.00 – 22.00 WIB', mapsUrl: 'https://maps.app.goo.gl/XdCMrJND5c87AC2YA', img: 'https://drive.google.com/thumbnail?id=1Rof4I7KjFtDr5DiQ7haDIFXfLezcrrA3&sz=w1200' }
+      ],
+      contact: {
+        whatsapp: '628212347988',
+        whatsappDisplay: '+62 821-2347-988',
+        whatsappUrl: 'https://wa.me/628212347988?text=Halo+Dari+Bumi,+aku+mau+order+dongss+:)',
+        email: 'daribhuminusantara@gmail.com',
+        instagram: '@daribhumi_',
+        instagramUrl: 'https://www.instagram.com/daribhumi_/',
+        hours: '08.00 – 22.00 WIB',
+        copyright: '© 2026 DARI BHUMI Coffee & Eatery. Hak cipta dilindungi.'
+      },
+      drive: {
+        rootUrl: DEFAULT_DRIVE_ROOT,
+        folders: [
+          { name: '01_Logo_&_Brand_Assets', url: DEFAULT_DRIVE_ROOT },
+          { name: '02_Hero_&_Banner', url: DEFAULT_DRIVE_ROOT },
+          { name: '03_About_&_Profil', url: DEFAULT_DRIVE_ROOT },
+          { name: '04_Produk_&_Menu', url: DEFAULT_DRIVE_ROOT },
+          { name: '05_Our_Story_&_Aktivitas', url: DEFAULT_DRIVE_ROOT },
+          { name: '06_Locations_&_Outlet', url: DEFAULT_DRIVE_ROOT },
+          { name: '07_Data_Penjualan', url: DEFAULT_DRIVE_ROOT }
+        ]
+      }
+    };
+
+    let siteData = loadSiteData();
+    let currentCategory = 'ALL';
+    let currentView = 'slider';
+    let orderType = 'Self Pickup';
+    let cart = JSON.parse(localStorage.getItem('dariBhumiCart') || '[]');
+    let orderHistory = JSON.parse(localStorage.getItem('dariBhumiOrders') || '[]');
+    let lastReceiptCSV = '';
+    let lastOrderData = null;
+    let currentHeroSlide = 0;
+    let heroSlideTimer = null;
+
+    function initHeroSlideshow() {
+      const container = document.getElementById('hero-slides-container');
+      const dotsWrap = document.getElementById('hero-slide-dots');
+      const controls = document.getElementById('hero-slide-controls');
+      if (!container) return;
+
+      const slides = (siteData.hero.bgSlides && siteData.hero.bgSlides.length)
+        ? siteData.hero.bgSlides
+        : [siteData.hero.bgImage].filter(Boolean);
+
+      container.innerHTML = slides.map((src, i) => `
+        <img
+          src="${src}"
+          referrerpolicy="no-referrer"
+          onerror="this.src='https://placehold.co/1920x1080/fff4ef/121212?text=DARI+BHUMI'"
+          alt="Slide Hero Dari Bhumi ${i + 1}"
+          class="hero-slide ${i === 0 ? 'is-active' : ''}"
+        />
+      `).join('');
+
+      if (dotsWrap) {
+        dotsWrap.innerHTML = slides.map((_, i) => `
+          <button
+            onclick="goToHeroSlide(${i})"
+            aria-label="Ke slide ${i + 1}"
+            class="hero-dot h-1.5 rounded-full transition-all duration-500 ${i === 0 ? 'w-6 bg-bhumi-primary' : 'w-1.5 bg-bhumi-text/25 hover:bg-bhumi-primary/60'}"
+          ></button>
+        `).join('');
+      }
+
+      if (controls) {
+        controls.classList.toggle('hidden', slides.length <= 1);
+      }
+
+      currentHeroSlide = 0;
+      startHeroSlideTimer(slides.length);
+    }
+
+    function startHeroSlideTimer(total) {
+      if (heroSlideTimer) clearInterval(heroSlideTimer);
+      if (total <= 1) return;
+      heroSlideTimer = setInterval(() => {
+        goToHeroSlide((currentHeroSlide + 1) % total);
+      }, 5500);
+    }
+
+    function goToHeroSlide(index) {
+      const slideEls = document.querySelectorAll('#hero-slides-container .hero-slide');
+      const dotEls = document.querySelectorAll('#hero-slide-dots .hero-dot');
+      if (!slideEls.length) return;
+      currentHeroSlide = (index + slideEls.length) % slideEls.length;
+      slideEls.forEach((el, i) => el.classList.toggle('is-active', i === currentHeroSlide));
+      dotEls.forEach((dot, i) => {
+        dot.className = i === currentHeroSlide
+          ? 'hero-dot h-1.5 rounded-full transition-all duration-500 w-6 bg-bhumi-primary'
+          : 'hero-dot h-1.5 rounded-full transition-all duration-500 w-1.5 bg-bhumi-text/25 hover:bg-bhumi-primary/60';
+      });
+      startHeroSlideTimer(slideEls.length);
+    }
+
+    function changeHeroSlide(dir) {
+      goToHeroSlide(currentHeroSlide + dir);
+    }
+
+    function mergeWithDefaults(defaults, saved) {
+      if (Array.isArray(defaults)) {
+        return Array.isArray(saved) ? saved : JSON.parse(JSON.stringify(defaults));
+      }
+      if (defaults && typeof defaults === 'object') {
+        const result = { ...defaults };
+        if (saved && typeof saved === 'object') {
+          Object.keys(saved).forEach(key => {
+            if (saved[key] !== undefined && saved[key] !== null) {
+              result[key] = (key in defaults)
+                ? mergeWithDefaults(defaults[key], saved[key])
+                : saved[key];
+            }
+          });
+        }
+        return result;
+      }
+      return saved !== undefined && saved !== null ? saved : defaults;
+    }
+
+    function loadSiteData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = mergeWithDefaults(DEFAULT_CONFIG, JSON.parse(saved));
+          if (parsed.about && DEFAULT_CONFIG.about && parsed.about.image === 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80') {
+            parsed.about.image = DEFAULT_CONFIG.about.image;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          }
+          if (parsed.about && Array.isArray(parsed.about.stats)) {
+            let statsUpdated = false;
+            parsed.about.stats = parsed.about.stats.map(s => {
+              if (s.label === 'Biji Lokal') { statsUpdated = true; return { ...s, label: 'Hasil Bhumi' }; }
+              if (s.label === 'Cangkir Tersaji') { statsUpdated = true; return { ...s, label: 'Menemani Jeda' }; }
+              if (s.label === 'Rating Tamu' && (s.value === '4.9/5' || !s.url)) {
+                statsUpdated = true;
+                return { ...s, value: '5.0/5', sublabel: '14 Review Google', url: 'https://maps.app.goo.gl/4mgzT3kbpzPR9Rpt6' };
+              }
+              return s;
+            });
+            if (statsUpdated) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          }
+          if (parsed.locations && Array.isArray(parsed.locations) && parsed.locations[0]) {
+            const loc0 = parsed.locations[0];
+            if (loc0.name === 'Dari Bhumi — Flagship Store' || loc0.img === 'WhatsApp Image 2026-12-30 at 14.32.51.jpeg') {
+              parsed.locations[0] = { ...DEFAULT_CONFIG.locations[0] };
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            }
+          }
+          if (parsed.stories && Array.isArray(parsed.stories) && parsed.stories[0]) {
+            if (parsed.stories[0].title === 'Cupping Session: Nusantara Beans') {
+              parsed.stories = JSON.parse(JSON.stringify(DEFAULT_CONFIG.stories));
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            }
+            const s2 = parsed.stories.find(s => s.id === 's2');
+            if (s2 && (
+              s2.img === 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800&q=80' ||
+              s2.img === 'https://drive.google.com/thumbnail?id=1L5g_qmdriQUJzyDP0chta4frfBLmsaNL&sz=w1200'
+            )) {
+              s2.img = DEFAULT_CONFIG.stories[1].img;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            }
+          }
+          return parsed;
+        }
+
+        let legacyKeyFound = LEGACY_STORAGE_KEYS.find(k => localStorage.getItem(k) !== null);
+        if (!legacyKeyFound) {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('dariBhumiSiteConfig') && k !== STORAGE_KEY) {
+              legacyKeyFound = k;
+              break;
+            }
+          }
+        }
+
+        if (legacyKeyFound) {
+          const legacyRaw = localStorage.getItem(legacyKeyFound);
+          const merged = mergeWithDefaults(DEFAULT_CONFIG, JSON.parse(legacyRaw));
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          } catch (quotaErr) {
+            console.warn('Gagal menyimpan hasil migrasi ke localStorage:', quotaErr);
+          }
+          window.__migratedFromKey = legacyKeyFound;
+          return merged;
+        }
+      } catch (e) {
+        console.warn('Gagal memuat atau memigrasi localStorage:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          siteData = mergeWithDefaults(DEFAULT_CONFIG, JSON.parse(e.newValue));
+          applyAllData();
+          showToast('Tampilan diperbarui otomatis dari perubahan terbaru.');
+        } catch (err) {
+          console.warn('Gagal sinkronisasi storage:', err);
+        }
+      }
+    });
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const isErr = type === 'error';
+      el.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-floating text-xs font-bold border ${
+        isErr ? 'bg-red-600 text-white border-red-500' : 'bg-bhumi-text text-white border-white/10'
+      }`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function applyAllData() {
+      const root = document.documentElement;
+      const c = siteData.brand.colors || DEFAULT_CONFIG.brand.colors;
+      root.style.setProperty('--color-primary', c.primary || '#ea5224');
+      root.style.setProperty('--color-secondary', c.secondary || '#fff4ef');
+      root.style.setProperty('--color-text', c.text || '#121212');
+      root.style.setProperty('--color-accent', c.accent || '#f26922');
+      root.style.setProperty('--color-bg', c.bg || '#fff4ef');
+      root.style.setProperty('--logo-max-height', `${siteData.brand.logoMaxHeight || 48}px`);
+
+      document.title = `${siteData.brand.name} — ${siteData.brand.tagline}`;
+      document.querySelectorAll('.brand-name-text').forEach(el => { el.textContent = siteData.brand.name; });
+      document.querySelectorAll('.brand-tagline-text').forEach(el => { el.textContent = siteData.brand.tagline; });
+
+      document.querySelectorAll('.brand-logo-slot').forEach(slot => {
+        const img = slot.querySelector('.custom-logo-img');
+        const fallback = slot.querySelector('.fallback-logo');
+        if (!img || !fallback) return;
+        if (siteData.brand.logoSrc) {
+          img.src = siteData.brand.logoSrc;
+          img.classList.remove('hidden');
+          fallback.classList.add('hidden');
+          img.onerror = () => {
+            img.classList.add('hidden');
+            fallback.classList.remove('hidden');
+          };
+        } else {
+          img.classList.add('hidden');
+          fallback.classList.remove('hidden');
+        }
+      });
+
+      initHeroSlideshow();
+      document.getElementById('hero-badge').textContent = siteData.hero.badge;
+      document.getElementById('hero-headline').textContent = siteData.hero.headline;
+      document.getElementById('hero-subheadline').textContent = siteData.hero.subheadline;
+      document.getElementById('hero-cta-primary').textContent = siteData.hero.ctaPrimary;
+      document.getElementById('hero-cta-secondary').textContent = siteData.hero.ctaSecondary;
+
+      const aboutImgEl = document.getElementById('about-img');
+      if (aboutImgEl && siteData.about) {
+        aboutImgEl.src = siteData.about.image || '';
+        const aboutTitleEl = document.getElementById('about-title');
+        const aboutP1El = document.getElementById('about-p1');
+        const aboutP2El = document.getElementById('about-p2');
+        const aboutP3El = document.getElementById('about-p3');
+        const aboutStatsEl = document.getElementById('about-stats-grid');
+        if (aboutTitleEl) aboutTitleEl.textContent = siteData.about.title || '';
+        if (aboutP1El) aboutP1El.textContent = siteData.about.p1 || '';
+        if (aboutP2El) aboutP2El.textContent = siteData.about.p2 || '';
+        if (aboutP3El) aboutP3El.textContent = siteData.about.p3 || '';
+        if (aboutStatsEl) {
+          aboutStatsEl.innerHTML = (siteData.about.stats || []).map(s => {
+            const inner = `
+              <p class="text-2xl md:text-3xl font-extrabold text-bhumi-primary tracking-tight">${s.value}</p>
+              <p class="text-[11px] md:text-xs font-bold text-bhumi-text/65 uppercase tracking-wider mt-1 inline-flex items-center gap-1">
+                <span>${s.label}</span>
+                ${s.url ? '<i data-lucide="arrow-up-right" class="w-3 h-3 text-bhumi-primary"></i>' : ''}
+              </p>
+              ${s.sublabel ? `<p class="text-[10px] font-semibold text-bhumi-text/50 mt-0.5">${s.sublabel}</p>` : ''}
+            `;
+            if (s.url) {
+              return `<a href="${s.url}" target="_blank" rel="noopener noreferrer" title="Lihat ulasan di Google Maps" class="block group cursor-pointer">${inner}</a>`;
+            }
+            return `<div>${inner}</div>`;
+          }).join('');
+        }
+      }
+
+      renderCategoryTabs();
+      renderProducts();
+      renderStories();
+      renderLocations();
+      renderContactCards();
+      document.getElementById('footer-copyright').textContent = siteData.contact.copyright || '';
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderCategoryTabs() {
+      const baseCategories = ['ALL', 'BEST SELLER', 'PERKOPIAN', 'NON KOPIAN', 'PERUMBIAN', 'PERPISANGAN', 'PERSINGKONGAN'];
+      const dynamicCategories = (siteData.products || [])
+        .map(p => (p.category || '').trim().toUpperCase())
+        .filter(c => c && !baseCategories.includes(c));
+      const categories = [...baseCategories, ...new Set(dynamicCategories)];
+      const wrap = document.getElementById('category-tabs');
+      if (!wrap) return;
+      wrap.innerHTML = categories.map(cat => {
+        const active = currentCategory === cat;
+        const isBestSellerTab = cat === 'BEST SELLER';
+        const label = isBestSellerTab ? '★ BEST SELLER' : cat;
+        const styleClass = active
+          ? (isBestSellerTab
+              ? 'bg-gradient-to-r from-[#ea5224] via-[#f59e0b] to-[#ea5224] text-white shadow-soft border border-white/50'
+              : 'bg-bhumi-primary text-white shadow-soft')
+          : (isBestSellerTab
+              ? 'bg-amber-50 border border-amber-400/70 text-[#ea5224] hover:bg-gradient-to-r hover:from-[#ea5224] hover:via-[#f59e0b] hover:to-[#ea5224] hover:text-white hover:border-white/50 shadow-sm'
+              : 'bg-bhumi-bg border border-bhumi-border text-bhumi-text/75 hover:border-bhumi-primary hover:text-bhumi-primary');
+        return `<button onclick="setCategory('${cat}')" class="whitespace-nowrap px-5 py-2.5 rounded-full text-xs font-bold tracking-wider transition-all ${styleClass}">${label}</button>`;
+      }).join('');
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      renderCategoryTabs();
+      renderProducts();
+    }
+
+    function setProductView(view) {
+      currentView = view;
+      const btnSlider = document.getElementById('btn-view-slider');
+      const btnGrid = document.getElementById('btn-view-grid');
+      const arrows = document.getElementById('slider-arrows');
+      if (view === 'slider') {
+        btnSlider.className = 'px-3.5 py-2 rounded-lg text-xs font-bold bg-bhumi-primary text-white shadow-sm flex items-center gap-1.5';
+        btnGrid.className = 'px-3.5 py-2 rounded-lg text-xs font-bold text-bhumi-text/70 hover:text-bhumi-text flex items-center gap-1.5';
+        arrows.classList.remove('hidden');
+      } else {
+        btnGrid.className = 'px-3.5 py-2 rounded-lg text-xs font-bold bg-bhumi-primary text-white shadow-sm flex items-center gap-1.5';
+        btnSlider.className = 'px-3.5 py-2 rounded-lg text-xs font-bold text-bhumi-text/70 hover:text-bhumi-text flex items-center gap-1.5';
+        arrows.classList.add('hidden');
+      }
+      renderProducts();
+    }
+
+    function scrollProductsSlider(dir) {
+      const container = document.getElementById('products-container');
+      if (!container) return;
+      container.scrollBy({ left: dir * 344, behavior: 'smooth' });
+    }
+
+    function scrollToProductSlide(index) {
+      const container = document.getElementById('products-container');
+      if (!container) return;
+      container.scrollTo({ left: index * 344, behavior: 'smooth' });
+    }
+
+    function updateProductsSlideDots() {
+      const container = document.getElementById('products-container');
+      const dots = document.querySelectorAll('#products-slide-dots .product-dot');
+      if (!container || !dots.length) return;
+      const step = 344;
+      const maxScroll = Math.max(1, container.scrollWidth - container.clientWidth);
+      let activeIdx = Math.round(container.scrollLeft / step);
+      if (container.scrollLeft >= maxScroll - 10) activeIdx = dots.length - 1;
+      activeIdx = Math.max(0, Math.min(dots.length - 1, activeIdx));
+      dots.forEach((dot, i) => {
+        dot.className = i === activeIdx
+          ? 'product-dot h-1.5 rounded-full transition-all duration-300 w-6 bg-bhumi-primary'
+          : 'product-dot h-1.5 rounded-full transition-all duration-300 w-1.5 bg-bhumi-text/25 hover:bg-bhumi-primary/60';
+      });
+    }
+
+    function handleProductImgError(imgEl, fallbackImg, placeholderUrl) {
+      const step = imgEl.dataset.fallbackStep || '0';
+      if (step === '0' && fallbackImg && fallbackImg !== imgEl.src) {
+        imgEl.dataset.fallbackStep = '1';
+        imgEl.src = fallbackImg;
+      } else {
+        imgEl.onerror = null;
+        imgEl.src = placeholderUrl;
+      }
+    }
+
+    function renderProducts() {
+      const container = document.getElementById('products-container');
+      const navWrap = document.getElementById('products-slide-nav-wrap');
+      const dotsWrap = document.getElementById('products-slide-dots');
+      if (!container) return;
+      const filtered = currentCategory === 'ALL'
+        ? siteData.products
+        : currentCategory === 'BEST SELLER'
+          ? siteData.products.filter(p => /best\s*seller/i.test(p.badge || '') || (p.category || '').trim().toUpperCase() === 'BEST SELLER')
+          : siteData.products.filter(p => (p.category || '').toUpperCase() === currentCategory.toUpperCase());
+
+      container.className = currentView === 'slider'
+        ? 'flex gap-6 overflow-x-auto snap-x snap-mandatory no-scrollbar py-4 px-2 -mx-2'
+        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-4';
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="col-span-full w-full py-12 text-center text-sm text-bhumi-text/60 bg-bhumi-bg rounded-3xl border border-bhumi-border">Belum ada produk di kategori <strong>${currentCategory}</strong>.</div>`;
+        if (navWrap) navWrap.classList.add('hidden');
+        return;
+      }
+
+      if (navWrap) {
+        navWrap.classList.toggle('hidden', currentView !== 'slider' || filtered.length <= 1);
+      }
+      if (dotsWrap) {
+        dotsWrap.innerHTML = filtered.map((_, i) => `
+          <button
+            onclick="scrollToProductSlide(${i})"
+            aria-label="Ke menu ${i + 1}"
+            class="product-dot h-1.5 rounded-full transition-all duration-300 ${i === 0 ? 'w-6 bg-bhumi-primary' : 'w-1.5 bg-bhumi-text/25 hover:bg-bhumi-primary/60'}"
+          ></button>
+        `).join('');
+      }
+      container.onscroll = updateProductsSlideDots;
+      container.scrollLeft = 0;
+
+      container.innerHTML = filtered.map(p => {
+        const placeholderUrl = `https://placehold.co/600x450/f7e6dd/ea5224?text=${encodeURIComponent(p.name)}`;
+        const fallbackAttr = (p.imgFallback || '').replace(/'/g, "\\'");
+        const isBestSeller = /best\s*seller/i.test(p.badge || '');
+        return `
+        <article onclick="openProductModal('${p.id}')" class="cursor-pointer ${currentView === 'slider' ? 'min-w-[285px] sm:min-w-[320px] max-w-[320px] snap-start' : ''} bg-bhumi-bg rounded-3xl border border-bhumi-border overflow-hidden flex flex-col group hover:shadow-card transition-all duration-300">
+          <div class="relative aspect-[4/3] overflow-hidden bg-bhumi-muted">
+            <img src="${p.img}" referrerpolicy="no-referrer" onerror="handleProductImgError(this, '${fallbackAttr}', '${placeholderUrl}')" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            ${p.badge ? `<span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full ${isBestSeller ? 'badge-best-seller' : 'bg-white/95 text-bhumi-primary shadow-sm'} text-[10px] font-extrabold uppercase tracking-wider">${p.badge}</span>` : ''}
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-[0.15em] text-bhumi-primary/80">${p.category}</span>
+              <h3 class="text-base font-extrabold text-bhumi-text mt-1">${p.name}</h3>
+              <p class="text-xs text-bhumi-text/70 leading-relaxed mt-1.5 line-clamp-2">${p.desc}</p>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-bhumi-border">
+              <span class="text-base font-extrabold text-bhumi-text">${formatRupiah(p.price)}</span>
+              <button type="button" onclick="event.stopPropagation(); openProductModal('${p.id}')" class="px-4 py-2 rounded-xl bg-bhumi-primary text-white text-xs font-bold hover:bg-bhumi-accent transition flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Keranjang
+              </button>
+            </div>
+          </div>
+        </article>`;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ---------- PRODUCT DETAIL & ADD-ON MODAL LOGIC ----------
+    const EXTRA_SHOT_PRICE = 4000;
+    let activeModalProduct = null;
+    let pmState = { qty: 1, ice: 'Normal', sugar: 'Normal' };
+
+    function updateModalPrice() {
+      if (!activeModalProduct) return;
+      const extraShot = isDrinkCategory(activeModalProduct.category) && document.getElementById('pm-extra-shot')?.checked;
+      const unitPrice = Number(activeModalProduct.price || 0) + (extraShot ? EXTRA_SHOT_PRICE : 0);
+      const priceEl = document.getElementById('pm-price');
+      if (priceEl) priceEl.textContent = formatRupiah(unitPrice);
+    }
+
+    function isDrinkCategory(category) {
+      const cat = String(category || '').trim().toUpperCase();
+      return cat === 'PERKOPIAN' || cat === 'NON KOPIAN';
+    }
+
+    function openProductModal(productId) {
+      const product = (siteData.products || []).find(p => p.id === productId);
+      if (!product) return;
+
+      activeModalProduct = product;
+      pmState = { qty: 1, ice: 'Normal', sugar: 'Normal' };
+
+      const imgEl = document.getElementById('pm-img');
+      const placeholderUrl = `https://placehold.co/800x600/f7e6dd/ea5224?text=${encodeURIComponent(product.name)}`;
+      imgEl.dataset.fallbackStep = '0';
+      imgEl.src = product.img || placeholderUrl;
+      imgEl.onerror = () => handleProductImgError(imgEl, product.imgFallback || '', placeholderUrl);
+
+      const badgeEl = document.getElementById('pm-badge');
+      if (product.badge) {
+        const isBestSeller = /best\s*seller/i.test(product.badge);
+        badgeEl.textContent = product.badge;
+        badgeEl.className = `absolute top-4 left-4 px-3 py-1 rounded-full ${isBestSeller ? 'badge-best-seller' : 'bg-white/95 text-bhumi-primary shadow-sm'} text-[10px] font-extrabold uppercase tracking-wider`;
+      } else {
+        badgeEl.className = 'hidden';
+      }
+
+      document.getElementById('pm-category').textContent = product.category || '';
+      document.getElementById('pm-name').textContent = product.name || '';
+      document.getElementById('pm-price').textContent = formatRupiah(product.price);
+      document.getElementById('pm-desc').textContent = product.desc || '';
+      document.getElementById('pm-qty').textContent = '1';
+
+      const extraShotEl = document.getElementById('pm-extra-shot');
+      if (extraShotEl) extraShotEl.checked = false;
+
+      const addonsWrap = document.getElementById('pm-addons-wrap');
+      if (addonsWrap) {
+        addonsWrap.classList.toggle('hidden', !isDrinkCategory(product.category));
+      }
+      selectAddonOption('ice', 'Normal');
+      selectAddonOption('sugar', 'Normal');
+      updateModalPrice();
+      const modal = document.getElementById('product-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeProductModal() {
+      const modal = document.getElementById('product-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeModalProduct = null;
+    }
+
+    function selectAddonOption(type, value) {
+      pmState[type] = value;
+      const selector = type === 'ice' ? '.pm-opt-ice' : '.pm-opt-sugar';
+      document.querySelectorAll(selector).forEach(btn => {
+        const active = btn.dataset.val === value;
+        btn.className = `${type === 'ice' ? 'pm-opt-ice' : 'pm-opt-sugar'} py-2 rounded-xl text-xs font-bold border ${
+          active
+            ? 'border-bhumi-primary bg-bhumi-primary text-white'
+            : 'border-bhumi-border bg-bhumi-bg text-bhumi-text/75 hover:border-bhumi-primary'
+        }`;
+      });
+    }
+
+    function changePmQty(delta) {
+      pmState.qty = Math.max(1, pmState.qty + delta);
+      const qtyEl = document.getElementById('pm-qty');
+      if (qtyEl) qtyEl.textContent = String(pmState.qty);
+    }
+
+    function confirmAddFromModal() {
+      if (!activeModalProduct) return;
+      const product = activeModalProduct;
+      let optionsLabel = '';
+      let extraPrice = 0;
+      if (isDrinkCategory(product.category)) {
+        const extraShot = document.getElementById('pm-extra-shot')?.checked;
+        const parts = [`Es: ${pmState.ice}`, `Gula: ${pmState.sugar}`];
+        if (extraShot) {
+          parts.push('Espresso: Extra 1 Shot (+Rp 4.000)');
+          extraPrice = EXTRA_SHOT_PRICE;
+        }
+        optionsLabel = parts.join(', ');
+      }
+      addToCart(product.id, pmState.qty, optionsLabel, extraPrice);
+      closeProductModal();
+    }
+
+    function renderStories() {
+      const grid = document.getElementById('stories-grid');
+      if (!grid) return;
+      grid.innerHTML = (siteData.stories || []).map(s => `
+        <article onclick="openStoryPage('${s.id}')" class="cursor-pointer bg-white rounded-3xl border border-bhumi-border overflow-hidden flex flex-col hover:shadow-card transition-all duration-300 group">
+          <div class="relative aspect-[16/10] overflow-hidden bg-bhumi-muted">
+            <img src="${s.img}" referrerpolicy="no-referrer" onerror="this.src='https://placehold.co/600x400/f7e6dd/ea5224?text=Event'" alt="${s.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/95 text-bhumi-primary text-[10px] font-extrabold uppercase tracking-wider shadow-sm">${s.category}</span>
+          </div>
+          <div class="p-6 flex-1 flex flex-col justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-bold text-bhumi-primary mb-1.5">${s.date}</p>
+              <h3 class="text-base font-extrabold text-bhumi-text leading-snug">${s.title}</h3>
+              <p class="text-xs text-bhumi-text/70 leading-relaxed mt-2">${s.desc}</p>
+            </div>
+            <button type="button" onclick="event.stopPropagation(); openStoryPage('${s.id}')" class="self-start inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-bhumi-border text-xs font-bold text-bhumi-text hover:border-bhumi-primary hover:bg-bhumi-primary hover:text-white transition">
+              <span>${s.isColoringPage ? 'Mulai Mewarnai' : 'Lihat Detail'}</span>
+              <i data-lucide="${s.isColoringPage ? 'palette' : 'arrow-up-right'}" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // ---------- INTERACTIVE COLORING STUDIO (RUANG WARNA BHUMI) ----------
+    const COLORING_PALETTE = [
+      { name: 'Oranye Bhumi', hex: '#ea5224' },
+      { name: 'Terracotta', hex: '#c85a32' },
+      { name: 'Karamel', hex: '#d98a4e' },
+      { name: 'Kuning Mentega', hex: '#f4c95d' },
+      { name: 'Peach Lembut', hex: '#f8c5b4' },
+      { name: 'Hijau Matcha', hex: '#88a871' },
+      { name: 'Hijau Hutan', hex: '#3d6b4f' },
+      { name: 'Biru Langit', hex: '#7fb3d5' },
+      { name: 'Biru Laut', hex: '#2e6f95' },
+      { name: 'Lavender', hex: '#b49fcc' },
+      { name: 'Merah Muda', hex: '#f2a6b3' },
+      { name: 'Cokelat Kopi', hex: '#6f4e37' },
+      { name: 'Abu Hangat', hex: '#9ca3af' },
+      { name: 'Hitam Tinta', hex: '#2b2b2b' },
+      { name: 'Putih (Hapus)', hex: '#ffffff' }
+    ];
+
+    const COLORING_TEMPLATES = [
+      {
+        id: 'coffee-cup',
+        name: 'Cangkir Kopi',
+        svg: `
+          <svg viewBox="0 0 400 320" class="colorable-svg w-full h-auto max-h-[420px] mx-auto" xmlns="http://www.w3.org/2000/svg">
+            <rect data-colorable="1" x="0" y="0" width="400" height="320" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <!-- Background sun & clouds -->
+            <circle data-colorable="1" cx="315" cy="72" r="36" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <path data-colorable="1" d="M55 88 Q55 64 80 64 Q90 46 116 48 Q142 50 144 70 Q162 72 162 88 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Steam -->
+            <path d="M168 122 Q156 102 170 84 Q182 66 168 48" fill="none" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round"/>
+            <path d="M202 118 Q190 96 204 78 Q216 60 202 42" fill="none" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round"/>
+            <path d="M236 122 Q224 102 238 84 Q250 66 236 48" fill="none" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round"/>
+            <!-- Table -->
+            <rect data-colorable="1" x="0" y="232" width="400" height="88" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Saucer -->
+            <ellipse data-colorable="1" cx="200" cy="242" rx="112" ry="22" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Handle -->
+            <path data-colorable="1" d="M268 152 C318 152 318 214 260 218 L260 202 C298 200 298 166 268 168 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Cup Body -->
+            <path data-colorable="1" d="M126 138 L274 138 L262 222 C258 238 236 246 200 246 C164 246 142 238 138 222 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Cup Decorative Band -->
+            <path data-colorable="1" d="M131 174 L269 174 L265 202 L135 202 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Heart on Cup -->
+            <path data-colorable="1" d="M200 196 C190 189 182 184 182 177 C182 172 187 169 192 169 C196 169 199 172 200 175 C201 172 204 169 208 169 C213 169 218 172 218 177 C218 184 210 189 200 196 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <!-- Coffee Rim -->
+            <ellipse data-colorable="1" cx="200" cy="138" rx="74" ry="15" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Leaf Left -->
+            <path data-colorable="1" d="M72 232 C42 210 38 168 62 146 C86 168 88 206 72 232 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <path data-colorable="1" d="M88 232 C98 208 114 196 130 194 C126 214 108 228 88 232 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+          </svg>
+        `
+      },
+      {
+        id: 'botanical',
+        name: 'Daun & Alam',
+        svg: `
+          <svg viewBox="0 0 400 320" class="colorable-svg w-full h-auto max-h-[420px] mx-auto" xmlns="http://www.w3.org/2000/svg">
+            <rect data-colorable="1" x="0" y="0" width="400" height="320" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <!-- Arch frame -->
+            <path data-colorable="1" d="M90 290 L90 140 A110 110 0 0 1 310 140 L310 290 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Pot -->
+            <path data-colorable="1" d="M148 222 L252 222 L238 290 L162 290 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <rect data-colorable="1" x="140" y="206" width="120" height="18" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <path data-colorable="1" d="M156 250 L244 250 L241 268 L159 268 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <!-- Center Leaf -->
+            <path data-colorable="1" d="M200 206 C170 156 172 98 200 58 C228 98 230 156 200 206 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <line x1="200" y1="68" x2="200" y2="204" stroke="#2b2b2b" stroke-width="2"/>
+            <!-- Left Leaves -->
+            <path data-colorable="1" d="M188 206 C140 198 106 164 102 122 C142 128 178 160 188 206 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <path data-colorable="1" d="M178 170 C138 148 118 112 126 78 C158 92 178 128 178 170 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Right Leaves -->
+            <path data-colorable="1" d="M212 206 C260 198 294 164 298 122 C258 128 222 160 212 206 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <path data-colorable="1" d="M222 170 C262 148 282 112 274 78 C242 92 222 128 222 170 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Small Floating Leaves / Petals -->
+            <circle data-colorable="1" cx="62" cy="84" r="14" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <circle data-colorable="1" cx="342" cy="96" r="16" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <circle data-colorable="1" cx="56" cy="212" r="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <circle data-colorable="1" cx="346" cy="218" r="12" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+          </svg>
+        `
+      },
+      {
+        id: 'mandala',
+        name: 'Mandala Jeda',
+        svg: `
+          <svg viewBox="0 0 400 320" class="colorable-svg w-full h-auto max-h-[420px] mx-auto" xmlns="http://www.w3.org/2000/svg">
+            <rect data-colorable="1" x="0" y="0" width="400" height="320" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <circle data-colorable="1" cx="200" cy="160" r="136" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <circle data-colorable="1" cx="200" cy="160" r="112" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <!-- Outer 8 Petals -->
+            <g>
+              <ellipse data-colorable="1" cx="200" cy="76" rx="22" ry="38" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+              <ellipse data-colorable="1" cx="200" cy="244" rx="22" ry="38" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+              <ellipse data-colorable="1" cx="116" cy="160" rx="38" ry="22" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+              <ellipse data-colorable="1" cx="284" cy="160" rx="38" ry="22" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+              <ellipse data-colorable="1" cx="141" cy="101" rx="22" ry="38" transform="rotate(-45 141 101)" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+              <ellipse data-colorable="1" cx="259" cy="219" rx="22" ry="38" transform="rotate(-45 259 219)" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+              <ellipse data-colorable="1" cx="259" cy="101" rx="22" ry="38" transform="rotate(45 259 101)" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+              <ellipse data-colorable="1" cx="141" cy="219" rx="22" ry="38" transform="rotate(45 141 219)" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+            </g>
+            <!-- Inner Ring -->
+            <circle data-colorable="1" cx="200" cy="160" r="56" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <polygon data-colorable="1" points="200,114 214,146 246,160 214,174 200,206 186,174 154,160 186,146" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+            <circle data-colorable="1" cx="200" cy="160" r="18" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+          </svg>
+        `
+      },
+      {
+        id: 'landscape',
+        name: 'Senja & Bukit',
+        svg: `
+          <svg viewBox="0 0 400 320" class="colorable-svg w-full h-auto max-h-[420px] mx-auto" xmlns="http://www.w3.org/2000/svg">
+            <rect data-colorable="1" x="0" y="0" width="400" height="320" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <!-- Sky bands -->
+            <rect data-colorable="1" x="0" y="0" width="400" height="72" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <rect data-colorable="1" x="0" y="72" width="400" height="88" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <!-- Sun -->
+            <circle data-colorable="1" cx="200" cy="156" r="54" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Clouds -->
+            <path data-colorable="1" d="M36 92 Q36 74 56 74 Q68 60 88 64 Q108 66 108 82 Q122 82 122 92 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+            <path data-colorable="1" d="M278 86 Q278 68 298 68 Q312 52 332 58 Q350 62 350 78 Q364 78 364 86 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+            <!-- Mountains -->
+            <path data-colorable="1" d="M0 218 L86 124 L176 218 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <path data-colorable="1" d="M220 218 L314 116 L400 218 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Rolling Hills -->
+            <path data-colorable="1" d="M0 210 Q110 165 215 215 T400 205 L400 320 L0 320 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <path data-colorable="1" d="M0 250 Q120 220 240 262 T400 248 L400 320 L0 320 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Path -->
+            <path data-colorable="1" d="M180 320 Q196 274 224 256 L246 262 Q226 286 226 320 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+            <!-- House -->
+            <rect data-colorable="1" x="88" y="218" width="44" height="36" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+            <polygon data-colorable="1" points="80,220 110,192 140,220" fill="#ffffff" stroke="#2b2b2b" stroke-width="2.2"/>
+            <rect data-colorable="1" x="104" y="232" width="12" height="22" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+          </svg>
+        `
+      }
+    ];
+
+    let activeColorHex = COLORING_PALETTE[0].hex;
+    let activeTemplateId = COLORING_TEMPLATES[0].id;
+
+    function buildColoringStudioHTML() {
+      const tabsHTML = COLORING_TEMPLATES.map(t => {
+        const active = t.id === activeTemplateId;
+        return `<button type="button" onclick="selectColoringTemplate('${t.id}')" class="coloring-tab-btn px-4 py-2 rounded-full text-xs font-bold transition ${active ? 'bg-bhumi-primary text-white shadow-sm' : 'bg-bhumi-bg border border-bhumi-border text-bhumi-text/75 hover:border-bhumi-primary hover:text-bhumi-primary'}" data-tpl="${t.id}">${t.name}</button>`;
+      }).join('');
+
+      const paletteHTML = COLORING_PALETTE.map(c => {
+        const active = c.hex === activeColorHex;
+        return `<button type="button" onclick="selectColoringSwatch('${c.hex}', this)" title="${c.name}" aria-label="${c.name}" class="palette-swatch w-9 h-9 rounded-full border border-bhumi-text/20 shrink-0 ${active ? 'is-active' : ''}" style="background-color:${c.hex};"></button>`;
+      }).join('');
+
+      const currentTpl = COLORING_TEMPLATES.find(t => t.id === activeTemplateId) || COLORING_TEMPLATES[0];
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">${tabsHTML}</div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="randomizeColoring()" class="px-3.5 py-2 rounded-xl bg-bhumi-bg border border-bhumi-border text-xs font-bold text-bhumi-text hover:border-bhumi-primary hover:text-bhumi-primary flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Warna Acak
+              </button>
+              <button type="button" onclick="resetColoringCanvas()" class="px-3.5 py-2 rounded-xl bg-bhumi-bg border border-bhumi-border text-xs font-bold text-bhumi-text hover:border-bhumi-primary hover:text-bhumi-primary flex items-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Ulangi
+              </button>
+              <button type="button" onclick="downloadColoringPNG()" class="px-3.5 py-2 rounded-xl bg-bhumi-primary text-white text-xs font-bold hover:bg-bhumi-accent flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh PNG
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-bhumi-bg border border-bhumi-border">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-bhumi-text/70">Pilih Warna</span>
+              <span id="active-color-label" class="text-xs font-bold text-bhumi-primary inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full border border-bhumi-text/20 inline-block" style="background-color:${activeColorHex}"></span>
+                ${(COLORING_PALETTE.find(c => c.hex === activeColorHex) || COLORING_PALETTE[0]).name}
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">${paletteHTML}</div>
+          </div>
+
+          <div id="coloring-canvas-wrap" class="bg-white rounded-3xl border-2 border-dashed border-bhumi-border p-4 md:p-6 shadow-inner">
+            ${currentTpl.svg}
+          </div>
+          <p class="text-[11px] text-center text-bhumi-text/55">Tip: Klik atau ketuk bagian mana saja pada gambar line art untuk mewarnainya.</p>
+        </div>
+      `;
+    }
+
+    function bindColoringEvents() {
+      const wrap = document.getElementById('coloring-canvas-wrap');
+      if (!wrap) return;
+      wrap.querySelectorAll('[data-colorable]').forEach(el => {
+        el.addEventListener('click', () => {
+          el.setAttribute('fill', activeColorHex);
+        });
+      });
+    }
+
+    function selectColoringSwatch(hex, btnEl) {
+      activeColorHex = hex;
+      document.querySelectorAll('.palette-swatch').forEach(b => b.classList.remove('is-active'));
+      if (btnEl) btnEl.classList.add('is-active');
+      const label = document.getElementById('active-color-label');
+      const info = COLORING_PALETTE.find(c => c.hex === hex);
+      if (label && info) {
+        label.innerHTML = `<span class="w-3 h-3 rounded-full border border-bhumi-text/20 inline-block" style="background-color:${hex}"></span> ${info.name}`;
+      }
+    }
+
+    function selectColoringTemplate(tplId) {
+      activeTemplateId = tplId;
+      const tpl = COLORING_TEMPLATES.find(t => t.id === tplId);
+      const wrap = document.getElementById('coloring-canvas-wrap');
+      if (tpl && wrap) {
+        wrap.innerHTML = tpl.svg;
+        bindColoringEvents();
+      }
+      document.querySelectorAll('.coloring-tab-btn').forEach(btn => {
+        const active = btn.dataset.tpl === tplId;
+        btn.className = `coloring-tab-btn px-4 py-2 rounded-full text-xs font-bold transition ${active ? 'bg-bhumi-primary text-white shadow-sm' : 'bg-bhumi-bg border border-bhumi-border text-bhumi-text/75 hover:border-bhumi-primary hover:text-bhumi-primary'}`;
+      });
+    }
+
+    function resetColoringCanvas() {
+      const wrap = document.getElementById('coloring-canvas-wrap');
+      if (!wrap) return;
+      wrap.querySelectorAll('[data-colorable]').forEach(el => el.setAttribute('fill', '#ffffff'));
+      showToast('Kanvas dibersihkan. Silakan warnai ulang!');
+    }
+
+    function randomizeColoring() {
+      const wrap = document.getElementById('coloring-canvas-wrap');
+      if (!wrap) return;
+      const colors = COLORING_PALETTE.filter(c => c.hex !== '#ffffff' && c.hex !== '#2b2b2b').map(c => c.hex);
+      wrap.querySelectorAll('[data-colorable]').forEach(el => {
+        const pick = colors[Math.floor(Math.random() * colors.length)];
+        el.setAttribute('fill', pick);
+      });
+    }
+
+    function downloadColoringPNG() {
+      const svgEl = document.querySelector('#coloring-canvas-wrap svg');
+      if (!svgEl) return;
+      const serializer = new XMLSerializer();
+      const svgStr = serializer.serializeToString(svgEl);
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1200;
+        canvas.height = 960;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `Ruang_Warna_Bhumi_${activeTemplateId}.png`;
+        a.click();
+        showToast('Karya mewarnaimu berhasil diunduh sebagai PNG!');
+      };
+      img.src = url;
+    }
+
+    function openStoryPage(storyId, pushHash = true) {
+      const story = (siteData.stories || []).find(s => s.id === storyId);
+      if (!story) return;
+
+      const sp = story.subpage || {};
+      const detailPage = document.getElementById('story-detail-page');
+      const detailContent = document.getElementById('story-detail-content');
+      if (!detailPage || !detailContent) return;
+
+      const mainSections = ['hero', 'about', 'products', 'story', 'locations', 'contact'];
+      mainSections.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+
+      const contentBlocks = (sp.contentBlocks || [story.desc])
+        .map(p => `<p class="text-sm md:text-base text-bhumi-text/80 leading-relaxed">${p}</p>`)
+        .join('');
+
+      const highlights = (sp.highlights || [])
+        .map(item => `
+          <li class="flex items-start gap-2.5 text-sm text-bhumi-text/80">
+            <span class="mt-0.5 w-5 h-5 rounded-full bg-bhumi-primary/15 text-bhumi-primary flex items-center justify-center shrink-0">
+              <i data-lucide="check" class="w-3 h-3"></i>
+            </span>
+            <span>${item}</span>
+          </li>
+        `).join('');
+
+      const gallery = (sp.gallery || [])
+        .map((url, idx) => `
+          <div class="rounded-2xl overflow-hidden aspect-[4/3] bg-bhumi-muted border border-bhumi-border">
+            <img src="${url}" referrerpolicy="no-referrer" onerror="this.src='https://placehold.co/600x450/f7e6dd/ea5224?text=Galeri+${idx + 1}'" alt="${story.title} ${idx + 1}" class="w-full h-full object-cover" />
+          </div>
+        `).join('');
+
+      detailContent.innerHTML = `
+        <button type="button" onclick="closeStoryPage()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-bhumi-border text-xs font-bold text-bhumi-text hover:border-bhumi-primary hover:text-bhumi-primary mb-6 shadow-sm">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Kembali ke Cerita Saat Jeda</span>
+        </button>
+
+        <div class="bg-white rounded-3xl border border-bhumi-border overflow-hidden shadow-card">
+          <div class="relative aspect-[16/9] md:aspect-[21/9] bg-bhumi-muted overflow-hidden">
+            <img src="${story.img}" referrerpolicy="no-referrer" onerror="this.src='https://placehold.co/1200x500/f7e6dd/ea5224?text=Cerita+Dari+Bhumi'" alt="${story.title}" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent"></div>
+            <div class="absolute bottom-5 left-5 right-5 md:bottom-8 md:left-8 text-white">
+              <span class="inline-block px-3 py-1 rounded-full bg-bhumi-primary text-white text-[10px] font-extrabold uppercase tracking-wider mb-3">${story.category}</span>
+              <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold leading-tight">${story.title}</h1>
+              ${sp.subtitle ? `<p class="text-xs sm:text-sm text-white/85 mt-2 max-w-2xl">${sp.subtitle}</p>` : ''}
+            </div>
+          </div>
+
+          <div class="p-6 md:p-10 space-y-8">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-2xl bg-bhumi-bg border border-bhumi-border">
+              <div class="flex items-start gap-2.5">
+                <i data-lucide="calendar" class="w-4 h-4 text-bhumi-primary shrink-0 mt-0.5"></i>
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-bhumi-text/55">Waktu</p>
+                  <p class="text-xs font-bold text-bhumi-text">${story.date}</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <i data-lucide="map-pin" class="w-4 h-4 text-bhumi-primary shrink-0 mt-0.5"></i>
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-bhumi-text/55">Lokasi</p>
+                  <p class="text-xs font-bold text-bhumi-text">${sp.location || 'Outlet Dari Bhumi'}</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <i data-lucide="users" class="w-4 h-4 text-bhumi-primary shrink-0 mt-0.5"></i>
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-bhumi-text/55">Info Sesi</p>
+                  <p class="text-xs font-bold text-bhumi-text">${sp.duration || 'Terbuka untuk umum'}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <h2 class="text-lg font-extrabold text-bhumi-text">${story.isColoringPage ? 'Ruang Mewarnai Interaktif' : 'Tentang Kegiatan'}</h2>
+              ${contentBlocks}
+            </div>
+
+            ${story.isColoringPage ? buildColoringStudioHTML() : ''}
+
+            ${highlights ? `
+            <div class="space-y-3">
+              <h2 class="text-lg font-extrabold text-bhumi-text">Yang Akan Kamu Dapatkan</h2>
+              <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3">${highlights}</ul>
+            </div>` : ''}
+
+            ${gallery ? `
+            <div class="space-y-3">
+              <h2 class="text-lg font-extrabold text-bhumi-text">Galeri & Suasana</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">${gallery}</div>
+            </div>` : ''}
+          </div>
+        </div>
+      `;
+
+      detailPage.classList.remove('hidden');
+      const nav = document.getElementById('navbar-inner');
+      if (nav) nav.classList.add('navbar-glass');
+      if (pushHash) window.location.hash = `cerita/${storyId}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.lucide) lucide.createIcons();
+      if (story.isColoringPage) bindColoringEvents();
+    }
+
+    function closeStoryPage(scrollToStories = true) {
+      const detailPage = document.getElementById('story-detail-page');
+      if (!detailPage) return;
+      detailPage.classList.add('hidden');
+
+      const mainSections = ['hero', 'about', 'products', 'story', 'locations', 'contact'];
+      mainSections.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('hidden');
+      });
+
+      if (window.location.hash.startsWith('#cerita/')) {
+        try {
+          if (window.location.protocol !== 'blob:') {
+            history.pushState(null, '', '#story');
+          } else {
+            window.location.hash = 'story';
+          }
+        } catch (err) {
+          window.location.hash = 'story';
+        }
+      }
+      if (scrollToStories) {
+        const storySection = document.getElementById('story');
+        if (storySection) storySection.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    function handleStoryRoute() {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#cerita/')) {
+        const id = hash.replace('#cerita/', '').trim();
+        openStoryPage(id, false);
+      } else {
+        const detailPage = document.getElementById('story-detail-page');
+        if (detailPage && !detailPage.classList.contains('hidden')) {
+          closeStoryPage(false);
+        }
+      }
+    }
+
+    window.addEventListener('hashchange', handleStoryRoute);
+
+    function renderLocations() {
+      const grid = document.getElementById('locations-grid');
+      if (!grid) return;
+      grid.innerHTML = (siteData.locations || []).map(l => `
+        <article class="bg-bhumi-bg rounded-3xl border border-bhumi-border overflow-hidden flex flex-col sm:flex-row hover:shadow-card transition-all duration-300 lg:col-span-2">
+          <div class="sm:w-1/2 aspect-[4/3] sm:aspect-auto bg-bhumi-muted overflow-hidden">
+            <img src="${l.img}" referrerpolicy="no-referrer" onerror="this.src='https://placehold.co/800x600/f7e6dd/ea5224?text=Outlet+Dari+Bhumi'" alt="${l.name}" class="w-full h-full object-cover" />
+          </div>
+          <div class="sm:w-1/2 p-7 md:p-10 flex flex-col justify-between gap-6">
+            <div>
+              <h3 class="text-xl md:text-2xl font-extrabold text-bhumi-text">${l.name}</h3>
+              <p class="text-sm text-bhumi-text/70 flex items-start gap-2.5 mt-4">
+                <i data-lucide="clock" class="w-4 h-4 text-bhumi-primary shrink-0 mt-0.5"></i>
+                <span>${l.hours}</span>
+              </p>
+              <p class="text-sm text-bhumi-text/70 flex items-start gap-2.5 mt-3 leading-relaxed">
+                <i data-lucide="map-pin" class="w-4 h-4 text-bhumi-primary shrink-0 mt-0.5"></i>
+                <span>${l.address}</span>
+              </p>
+            </div>
+            <a href="${l.mapsUrl}" target="_blank" rel="noopener noreferrer" class="self-start inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-bhumi-primary text-white text-xs font-bold hover:bg-bhumi-accent shadow-soft transition-all">
+              <span>Buka Google Maps</span>
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderContactCards() {
+      const wrap = document.getElementById('contact-cards');
+      if (!wrap) return;
+      const c = siteData.contact || {};
+      wrap.innerHTML = `
+        <a href="${c.whatsappUrl || `https://wa.me/${(c.whatsapp || '').replace(/\D/g, '')}`}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-4 p-4 md:p-5 rounded-2xl transition-all">
+          <div class="flex items-center gap-4 min-w-0">
+            <div class="w-11 h-11 rounded-xl bg-white/80 text-bhumi-primary flex items-center justify-center shrink-0">
+              <i data-lucide="message-circle" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-bhumi-text/60">WhatsApp</p>
+              <p class="text-sm md:text-base font-extrabold text-bhumi-text truncate">${c.whatsappDisplay || c.whatsapp || '-'}</p>
+            </div>
+          </div>
+          <span class="px-4 py-1.5 rounded-full bg-bhumi-primary text-white text-xs font-bold shrink-0">Chat</span>
+        </a>
+        <a href="mailto:${c.email || ''}" class="flex items-center justify-between gap-4 p-4 md:p-5 rounded-2xl transition-all">
+          <div class="flex items-center gap-4 min-w-0">
+            <div class="w-11 h-11 rounded-xl bg-white/80 text-bhumi-primary flex items-center justify-center shrink-0">
+              <i data-lucide="mail" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-bhumi-text/60">Email</p>
+              <p class="text-sm md:text-base font-extrabold text-bhumi-text truncate">${c.email || '-'}</p>
+            </div>
+          </div>
+        </a>
+        <a href="${c.instagramUrl || '#'}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-4 p-4 md:p-5 rounded-2xl transition-all">
+          <div class="flex items-center gap-4 min-w-0">
+            <div class="w-11 h-11 rounded-xl bg-white/80 text-bhumi-primary flex items-center justify-center shrink-0">
+              <i data-lucide="instagram" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-bhumi-text/60">Instagram</p>
+              <p class="text-sm md:text-base font-extrabold text-bhumi-text truncate">${c.instagram || '-'}</p>
+            </div>
+          </div>
+          <span class="px-4 py-1.5 rounded-full bg-white/80 text-bhumi-primary text-xs font-bold shrink-0">Buka</span>
+        </a>
+      `;
+    }
+
+    function setOrderType(type) {
+      orderType = type;
+      document.querySelectorAll('.order-type-btn').forEach(btn => {
+        const active = btn.dataset.type === type;
+        btn.className = active
+          ? 'order-type-btn py-2.5 rounded-xl text-xs font-bold border border-bhumi-primary bg-bhumi-primary text-white'
+          : 'order-type-btn py-2.5 rounded-xl text-xs font-bold border border-bhumi-border bg-bhumi-bg text-bhumi-text/75';
+      });
+      const locInput = document.getElementById('cust-location');
+      const shareLocInput = document.getElementById('cust-share-loc');
+      const isDelivery = type === 'Delivery';
+      if (locInput) {
+        locInput.placeholder = isDelivery ? 'Alamat Rumah / Patokan *' : 'Alamat Rumah / Patokan (opsional)';
+        locInput.required = isDelivery;
+      }
+      if (shareLocInput) {
+        shareLocInput.placeholder = isDelivery ? 'Share Link Lokasi Google Maps *' : 'Share Link Lokasi Google Maps (opsional)';
+        shareLocInput.required = isDelivery;
+      }
+    }
+    function processCheckout() {
+      if (!cart.length) return showToast('Keranjang masih kosong.', 'error');
+      const name = document.getElementById('cust-name').value.trim();
+      const wa = document.getElementById('cust-wa').value.trim();
+      const loc = document.getElementById('cust-location').value.trim();
+      const shareLoc = document.getElementById('cust-share-loc').value.trim();
+      const note = document.getElementById('cust-note').value.trim();
+      if (!name || !wa) return showToast('Lengkapi Nama & Nomor WhatsApp.', 'error');
+      if (orderType === 'Delivery' && (!loc || !shareLoc)) {
+        return showToast('Untuk Delivery, wajib isi Alamat & Share Link Lokasi Google Maps.', 'error');
+      }
+
+      const orderId = 'DB-' + Date.now().toString().slice(-6);
+      const ts = new Date().toLocaleString('id-ID');
+      const itemsCopy = cart.map(i => ({ ...i }));
+      const total = itemsCopy.reduce((s, i) => s + i.price * i.qty, 0);
+      const totalQty = itemsCopy.reduce((s, i) => s + i.qty, 0);
+      const summary = itemsCopy.map(i => `${i.name}${i.options ? ` (${i.options})` : ''} x${i.qty}`).join('; ');
+      const itemsText = itemsCopy.map(i => `- ${i.name}${i.options ? ` [${i.options}]` : ''} x${i.qty} = ${formatRupiah(i.price * i.qty)}`).join('\n');
+
+      const receipt = `PESANAN ${siteData.brand.name}\nID: ${orderId}\nWaktu: ${ts}\nTipe: ${orderType}\nNama: ${name}\nWA: ${wa}\nAlamat Rumah / Patokan: ${loc || '-'}\nShare Link Loc: ${shareLoc || '-'}\n---\n${itemsText}\n---\nJUMLAH ITEM: ${totalQty}\nTOTAL: ${formatRupiah(total)}\nCatatan: ${note || '-'}`;
+      lastReceiptCSV = `"${orderId}","${ts}","${orderType}","${name}","${wa}","${loc || '-'}","${shareLoc || '-'}","${summary}",${total},"${note || '-'}"`;
+      lastOrderData = { id: orderId, ts, orderType, name, wa, loc: loc || '-', shareLoc: shareLoc || '-', items: itemsCopy, total, note: note || '-' };
+
+      orderHistory.unshift({ id: orderId, ts, orderType, name, wa, loc: loc || '-', shareLoc: shareLoc || '-', summary, total, note: note || '-' });
+      localStorage.setItem('dariBhumiOrders', JSON.stringify(orderHistory));
+
+      const waNum = (siteData.contact.whatsapp || '628212347988').replace(/\D/g, '');
+      const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(receipt)}`;
+
+      document.getElementById('receipt-id').textContent = orderId;
+      document.getElementById('receipt-text').textContent = receipt;
+      document.getElementById('receipt-wa-link').href = waUrl;
+
+      closeCartDrawer();
+      const rm = document.getElementById('receipt-modal');
+      rm.classList.remove('hidden');
+      rm.classList.add('flex');
+      cart = [];
+      saveCart();
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      showToast(`Pesanan berhasil & mengarahkan ke WhatsApp (${orderId})!`);
+    }
+
+    // ---------- CART, DRAWER, RECEIPT & NAV HELPERS ----------
+    function saveCart() {
+      try {
+        localStorage.setItem('dariBhumiCart', JSON.stringify(cart));
+      } catch (e) {
+        console.warn('Gagal menyimpan keranjang:', e);
+      }
+      updateCartUI();
+    }
+
+    function addToCart(productId, qty = 1, optionsLabel = '', extraPrice = 0) {
+      const product = (siteData.products || []).find(p => p.id === productId);
+      if (!product) return;
+      const unitPrice = Number(product.price || 0) + Number(extraPrice || 0);
+      const key = `${productId}__${optionsLabel || ''}`;
+      const existing = cart.find(i => (i.key || `${i.id}__${i.options || ''}`) === key);
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        cart.push({
+          key,
+          id: product.id,
+          name: product.name,
+          price: unitPrice,
+          img: product.img || '',
+          options: optionsLabel || '',
+          qty
+        });
+      }
+      saveCart();
+      showToast(`${product.name} ditambahkan ke keranjang!`);
+    }
+
+    function updateQty(index, delta) {
+      if (!cart[index]) return;
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+      saveCart();
+    }
+
+    function updateCartUI() {
+      const badge = document.getElementById('nav-cart-badge');
+      const container = document.getElementById('cart-items-container');
+      const formWrap = document.getElementById('checkout-form-wrap');
+      const subtotalEl = document.getElementById('cart-subtotal');
+
+      const totalQty = cart.reduce((s, i) => s + Number(i.qty || 0), 0);
+      const subtotal = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0);
+
+      if (badge) {
+        badge.textContent = String(totalQty);
+        badge.classList.toggle('hidden', totalQty === 0);
+      }
+      if (subtotalEl) {
+        subtotalEl.textContent = formatRupiah(subtotal);
+      }
+      if (formWrap) {
+        formWrap.classList.toggle('hidden', cart.length === 0);
+      }
+      if (!container) return;
+
+      if (!cart.length) {
+        container.innerHTML = `
+          <div class="h-full min-h-[220px] flex flex-col items-center justify-center text-center px-6 text-bhumi-text/55">
+            <i data-lucide="shopping-bag" class="w-10 h-10 mb-3 text-bhumi-primary/40"></i>
+            <p class="text-sm font-bold text-bhumi-text/75">Keranjang masih kosong</p>
+            <p class="text-xs mt-1">Pilih menu favoritmu di bagian Menu Dari Bhumi.</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = cart.map((item, idx) => `
+          <div class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-bhumi-border shadow-sm">
+            <img src="${item.img || `https://placehold.co/120x120/f7e6dd/ea5224?text=${encodeURIComponent(item.name)}`}" referrerpolicy="no-referrer" alt="${item.name}" class="w-14 h-14 rounded-xl object-cover bg-bhumi-muted shrink-0" />
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-extrabold text-bhumi-text truncate">${item.name}</p>
+              ${item.options ? `<p class="text-[10px] text-bhumi-text/60 leading-snug mt-0.5">${item.options}</p>` : ''}
+              <p class="text-xs font-bold text-bhumi-primary mt-1">${formatRupiah(item.price)}</p>
+            </div>
+            <div class="inline-flex items-center gap-1.5 bg-bhumi-bg border border-bhumi-border rounded-xl p-1 shrink-0">
+              <button type="button" onclick="updateQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white text-xs font-bold flex items-center justify-center hover:text-bhumi-primary">-</button>
+              <span class="w-5 text-center text-xs font-extrabold">${item.qty}</span>
+              <button type="button" onclick="updateQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-white text-xs font-bold flex items-center justify-center hover:text-bhumi-primary">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openCartDrawer() {
+      const drawer = document.getElementById('cart-drawer');
+      const panel = document.getElementById('cart-drawer-panel');
+      if (!drawer || !panel) return;
+      drawer.classList.remove('pointer-events-none', 'opacity-0');
+      panel.classList.remove('translate-x-full');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCartDrawer() {
+      const drawer = document.getElementById('cart-drawer');
+      const panel = document.getElementById('cart-drawer-panel');
+      if (!drawer || !panel) return;
+      drawer.classList.add('pointer-events-none', 'opacity-0');
+      panel.classList.add('translate-x-full');
+    }
+
+    function closeReceiptModal() {
+      const rm = document.getElementById('receipt-modal');
+      if (!rm) return;
+      rm.classList.add('hidden');
+      rm.classList.remove('flex');
+    }
+
+    function copyReceiptCSV() {
+      if (!lastReceiptCSV) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastReceiptCSV)
+          .then(() => showToast('CSV pesanan berhasil disalin!'))
+          .catch(() => showToast('Gagal menyalin CSV.', 'error'));
+      } else {
+        showToast('Browser tidak mendukung salin otomatis.', 'error');
+      }
+    }
+
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      const panel = document.getElementById('mobile-menu-panel');
+      if (!menu || !panel) return;
+      const isHidden = menu.classList.contains('pointer-events-none');
+      menu.classList.toggle('pointer-events-none', !isHidden);
+      menu.classList.toggle('opacity-0', !isHidden);
+      panel.classList.toggle('translate-x-full', !isHidden);
+    }
+
+    function handleOrderNow(e) {
+      if (e) e.preventDefault();
+      if (cart.length > 0) {
+        const name = (document.getElementById('cust-name')?.value || '').trim();
+        const wa = (document.getElementById('cust-wa')?.value || '').trim();
+        const loc = (document.getElementById('cust-location')?.value || '').trim();
+        const shareLoc = (document.getElementById('cust-share-loc')?.value || '').trim();
+        const isReadyToSend = name && wa && (orderType !== 'Delivery' || (loc && shareLoc));
+        if (isReadyToSend) {
+          processCheckout();
+        } else {
+          openCartDrawer();
+          showToast('Lengkapi data pemesan lalu klik Kirim Pesanan via WhatsApp.');
+          setTimeout(() => {
+            const target = !name
+              ? document.getElementById('cust-name')
+              : !wa
+                ? document.getElementById('cust-wa')
+                : (orderType === 'Delivery' && !loc)
+                  ? document.getElementById('cust-location')
+                  : document.getElementById('cust-share-loc');
+            if (target) target.focus();
+          }, 320);
+        }
+        return false;
+      }
+      const detailPage = document.getElementById('story-detail-page');
+      if (detailPage && !detailPage.classList.contains('hidden')) {
+        closeStoryPage(false);
+      }
+      const prod = document.getElementById('products');
+      if (prod) prod.scrollIntoView({ behavior: 'smooth' });
+      return false;
+    }
+
+    // ---------- GOOGLE SHEETS REAL-TIME SYNC ----------
+    function normalizeDriveImageUrl(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return { primary: '', fallback: '' };
+      const match = raw.match(/(?:\/file\/d\/|[?&]id=|\/d\/)([a-zA-Z0-9_-]{20,})/);
+      if (match && match[1]) {
+        const id = match[1];
+        return {
+          primary: `https://lh3.googleusercontent.com/d/${id}=w1000`,
+          fallback: `https://drive.google.com/thumbnail?id=${id}&sz=w1000`
+        };
+      }
+      return { primary: raw, fallback: raw };
+    }
+
+    function parseCSVText(text) {
+      const firstLine = (text || '').split(/\r?\n/)[0] || '';
+      const delim = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delim) {
+            row.push(field.trim());
+            field = '';
+          } else if (ch === '\r' || ch === '\n') {
+            if (ch === '\r' && next === '\n') i++;
+            row.push(field.trim());
+            if (row.some(cell => cell !== '')) rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+      row.push(field.trim());
+      if (row.some(cell => cell !== '')) rows.push(row);
+      return rows;
+    }
+
+    async function syncProductsFromSheet() {
+      if (!PRODUCTS_SHEET_CSV_URL) return;
+      try {
+        const sep = PRODUCTS_SHEET_CSV_URL.includes('?') ? '&' : '?';
+        const res = await fetch(`${PRODUCTS_SHEET_CSV_URL}${sep}_=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const csvText = await res.text();
+        const rows = parseCSVText(csvText);
+        if (rows.length < 2) return;
+
+        const headers = rows[0].map(h => h.trim().toLowerCase());
+        const idx = name => headers.indexOf(name);
+        const iId = idx('id');
+        const iName = idx('name');
+        const iCat = idx('category');
+        const iBadge = idx('badge');
+        const iPrice = idx('price');
+        const iDesc = idx('desc');
+        const iImg = idx('img');
+        const iActive = idx('active');
+        if (iName === -1 || iPrice === -1) return;
+
+        const synced = rows.slice(1).map((cols, n) => {
+          const activeRaw = iActive !== -1 ? String(cols[iActive] || '').trim().toUpperCase() : 'TRUE';
+          if (activeRaw === 'FALSE' || activeRaw === '0' || activeRaw === 'NO') return null;
+          const name = cols[iName] || '';
+          if (!name) return null;
+          const priceNum = Number(String(cols[iPrice] || '0').replace(/[^\d]/g, '')) || 0;
+          const imgObj = normalizeDriveImageUrl(iImg !== -1 ? cols[iImg] : '');
+          return {
+            id: (iId !== -1 && cols[iId]) ? cols[iId] : `sp_${n + 1}`,
+            name,
+            category: (iCat !== -1 && cols[iCat]) ? cols[iCat].toUpperCase() : 'LAINNYA',
+            badge: (iBadge !== -1 && cols[iBadge]) ? cols[iBadge] : '',
+            price: priceNum,
+            desc: (iDesc !== -1 && cols[iDesc]) ? cols[iDesc] : '',
+            img: imgObj.primary,
+            imgFallback: imgObj.fallback
+          };
+        }).filter(Boolean);
+
+        if (synced.length) {
+          siteData.products = synced;
+          renderCategoryTabs();
+          renderProducts();
+        }
+      } catch (err) {
+        console.warn('Gagal sinkronisasi Google Sheets:', err);
+      }
+    }
+
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      const nav = document.getElementById('navbar-inner');
+      const hero = document.getElementById('hero-parallax-bg');
+      if (y > 30) nav.classList.add('navbar-glass');
+      else nav.classList.remove('navbar-glass');
+      if (hero && y < window.innerHeight * 1.2) hero.style.transform = `translate3d(0, ${y * 0.18}px, 0) scale(1.1)`;
+    }, { passive: true });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyAllData();
+      updateCartUI();
+      syncProductsFromSheet();
+      handleStoryRoute();
+      if (window.__migratedFromKey) {
+        showToast(`Data editan lama dimigrasi otomatis dari "${window.__migratedFromKey}".`);
+        delete window.__migratedFromKey;
+      }
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (en.isIntersecting) {
+            en.target.classList.add('is-visible');
+            observer.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.reveal, .img-reveal-wrap').forEach(el => observer.observe(el));
+    });
+  </script>
+</body>
+</html>
